@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>基于多模态数据融合的中医辨证体系的诊疗系统 - 登录</title>
+    <!-- Element UI CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+    <!-- 自定义样式 -->
+    <style>
+        :root {
+            --tcm-primary: #2c7c6c;
+            --tcm-primary-dark: #1a5f52;
+            --tcm-light: #f5f1e8;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .login-container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+        }
+        
+        .login-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo i {
+            font-size: 48px;
+            color: var(--tcm-primary);
+            margin-bottom: 15px;
+        }
+        
+        .logo h1 {
+            color: var(--tcm-primary);
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .logo p {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .login-btn {
+            width: 100%;
+            height: 45px;
+            background: var(--tcm-primary);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .login-btn:hover {
+            background: var(--tcm-primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(44, 124, 108, 0.3);
+        }
+        
+        .login-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .demo-accounts {
+            background: #f0f9f7;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 13px;
+        }
+        
+        .demo-accounts h4 {
+            color: var(--tcm-primary);
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .demo-account {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            padding: 5px 0;
+            border-bottom: 1px dashed #ddd;
+        }
+        
+        .demo-account:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .demo-role {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .demo-credential {
+            color: var(--tcm-primary);
+            font-family: monospace;
+        }
+        
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 15px;
+            }
+            
+            .login-card {
+                padding: 30px 20px;
+            }
+            
+            .logo h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="login-app" class="login-container">
+        <div class="login-card">
+            <!-- Logo -->
+            <div class="logo">
+                <i class="fas fa-leaf"></i>
+                <h1>基于多模态数据融合的中医辨证体系的诊疗系统</h1>
+                <p>请登录以继续使用系统</p>
+            </div>
+            
+            <!-- 错误提示 -->
+            <div v-if="errorMessage" class="error-message">
+                <i class="fas fa-exclamation-circle"></i>
+                {{ errorMessage }}
+            </div>
+            
+            <!-- 登录表单 -->
+            <form @submit.prevent="handleLogin">
+                <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <el-input
+                        v-model="loginForm.username"
+                        placeholder="请输入用户名"
+                        prefix-icon="el-icon-user"
+                        size="medium"
+                        clearable
+                        @keyup.enter="handleLogin"
+                    ></el-input>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">密码</label>
+                    <el-input
+                        v-model="loginForm.password"
+                        type="password"
+                        placeholder="请输入密码"
+                        prefix-icon="el-icon-lock"
+                        size="medium"
+                        clearable
+                        show-password
+                        @keyup.enter="handleLogin"
+                    ></el-input>
+                </div>
+                
+                <div class="form-group">
+                    <el-checkbox v-model="rememberMe">记住我</el-checkbox>
+                </div>
+                
+                <button 
+                    type="submit" 
+                    class="login-btn"
+                    :disabled="loading"
+                >
+                    <span v-if="loading">
+                        <i class="fas fa-spinner fa-spin"></i> 登录中...
+                    </span>
+                    <span v-else>
+                        <i class="fas fa-sign-in-alt"></i> 登录
+                    </span>
+                </button>
+            </form>
+            
+            <!-- 演示账号 -->
+            <div class="demo-accounts">
+                <h4><i class="fas fa-info-circle"></i> 演示账号</h4>
+                <div class="demo-account">
+                    <span class="demo-role">管理员：</span>
+                    <span class="demo-credential">admin / admin123</span>
+                </div>
+                <div class="demo-account">
+                    <span class="demo-role">医生：</span>
+                    <span class="demo-credential">doctor1 / doctor123</span>
+                </div>
+            </div>
+            
+            <!-- 页脚 -->
+            <div class="footer">
+                <p>© 2026 南京中医药大学 人工智能与信息技术学院</p>
+                <p>毕业设计项目 - 基于多模态数据融合的中医辨证体系的诊疗系统</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vue.js -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <!-- Element UI -->
+    <script src="https://unpkg.com/element-ui/lib/index.js"></script>
+    <!-- Font Awesome -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    
+    <script>
+        new Vue({
+            el: '#login-app',
+            data: {
+                loginForm: {
+                    username: '',
+                    password: ''
+                },
+                rememberMe: true,
+                loading: false,
+                errorMessage: ''
+            },
+            mounted() {
+                // 检查是否已登录
+                this.checkLoginStatus();
+                
+                // 从localStorage恢复记住的用户名
+                const savedUsername = localStorage.getItem('tcm_username');
+                if (savedUsername) {
+                    this.loginForm.username = savedUsername;
+                }
+            },
+            methods: {
+                async checkLoginStatus() {
+                    try {
+                        const response = await fetch('/api/auth/current_user');
+                        
+                        const result = await response.json();
+                        
+                        if (result.success && result.is_logged_in) {
+                            // 已经登录，跳转到主页面
+                            window.location.href = '/';
+                        }
+                    } catch (error) {
+                        // 忽略检查错误
+                    }
+                },
+                
+                async handleLogin() {
+                    // 验证表单
+                    if (!this.loginForm.username.trim()) {
+                        this.errorMessage = '请输入用户名';
+                        return;
+                    }
+                    
+                    if (!this.loginForm.password) {
+                        this.errorMessage = '请输入密码';
+                        return;
+                    }
+                    
+                    this.loading = true;
+                    this.errorMessage = '';
+                    
+                    try {
+                        const response = await fetch('/api/auth/login', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(this.loginForm)
+                        });
+                        
+                        const result = await response.json();
+                        
+                        if (result.success) {
+                            // 保存用户名到localStorage（如果勾选了记住我）
+                            if (this.rememberMe) {
+                                localStorage.setItem('tcm_username', this.loginForm.username);
+                            } else {
+                                localStorage.removeItem('tcm_username');
+                            }
+                            
+                            // 显示成功消息
+                            this.$message({
+                                message: '登录成功！',
+                                type: 'success',
+                                duration: 1500
+                            });
+                            
+                            // 延迟跳转，让用户看到成功消息
+                            setTimeout(() => {
+                                window.location.href = '/';
+                            }, 1500);
+                            
+                        } else {
+                            this.errorMessage = result.message || '登录失败，请检查用户名和密码';
+                        }
+                        
+                    } catch (error) {
+                        console.error('登录请求失败:', error);
+                        this.errorMessage = '网络请求失败，请检查服务器连接';
+                        
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                
+                // 键盘快捷键
+                handleKeyPress(event) {
+                    if (event.key === 'Enter') {
+                        this.handleLogin();
+                    }
+                }
+            }
+        });
+        
+        // 添加快捷键支持
+        document.addEventListener('keypress', (e) => {
+            if (e.target.tagName !== 'INPUT' || e.target.type === 'checkbox') {
+                return;
+            }
+            if (e.key === 'Enter') {
+                const app = document.getElementById('login-app');
+                if (app.__vue__) {
+                    app.__vue__.handleLogin();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

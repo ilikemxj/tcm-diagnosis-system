@@ -1,0 +1,9 @@
+              precision    recall  f1-score   support
+
+light_yellow       0.87      1.00      0.93        33
+       white       1.00      0.95      0.98        22
+      yellow       1.00      0.81      0.89        21
+
+    accuracy                           0.93        76
+   macro avg       0.96      0.92      0.93        76
+weighted avg       0.94      0.93      0.93        76

@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+.idea/
+.vscode/
+*.log
+static/uploads/images/
+static/uploads/temp/
+*.pth
+*.pt
+*.bin
+*.onnx
+*.h5
+.DS_Store

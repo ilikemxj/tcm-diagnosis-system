@@ -1,0 +1,3322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>基于多模态数据融合的中医辨证体系的诊疗系统</title>
+    
+    <!-- Element UI CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 自定义样式 -->
+    <style>
+        :root {
+            --tcm-primary: #2c7c6c;
+            --tcm-primary-light: #4a9e8e;
+            --tcm-primary-dark: #1a5f52;
+            --tcm-secondary: #8b4513;
+            --tcm-secondary-light: #a05a2c;
+            --tcm-accent: #d4af37;
+            --tcm-accent-light: #e0c55a;
+            --tcm-light: #f5f1e8;
+            --tcm-bg: #f0f2f5;
+            --tcm-dark: #2c3e50;
+            --tcm-danger: #c0392b;
+            --tcm-gradient-1: linear-gradient(135deg, #2c7c6c, #4a9e8e);
+            --tcm-gradient-2: linear-gradient(135deg, #8b4513, #a05a2c);
+            --tcm-gradient-3: linear-gradient(135deg, #d4af37, #e0c55a);
+            --tcm-shadow-sm: 0 2px 8px rgba(44,62,80,0.06);
+            --tcm-shadow-md: 0 6px 20px rgba(44,62,80,0.08);
+            --tcm-shadow-lg: 0 12px 40px rgba(44,62,80,0.12);
+            --tcm-radius-sm: 8px;
+            --tcm-radius-md: 12px;
+            --tcm-radius-lg: 16px;
+            --tcm-radius-xl: 20px;
+            --tcm-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        * { box-sizing: border-box; }
+        
+        body {
+            font-family: "Inter", "Microsoft YaHei", "PingFang SC", sans-serif;
+            background-color: var(--tcm-bg);
+            color: var(--tcm-dark);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* ===== 滚动条 ===== */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #c0c4cc; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #909399; }
+        
+        /* ===== 玻璃拟态 Header ===== */
+        .tcm-header {
+            background: linear-gradient(135deg, rgba(44,124,108,0.97), rgba(26,95,82,0.98));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: white;
+            padding: 16px 0;
+            box-shadow: 0 4px 20px rgba(44,124,108,0.25);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        
+        .tcm-logo {
+            font-size: 24px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: 0.5px;
+        }
+        
+        .tcm-logo i {
+            font-size: 28px;
+            color: var(--tcm-accent);
+            filter: drop-shadow(0 2px 4px rgba(212,175,55,0.3));
+            animation: logoGlow 3s ease-in-out infinite;
+        }
+        
+        @keyframes logoGlow {
+            0%, 100% { filter: drop-shadow(0 2px 4px rgba(212,175,55,0.3)); }
+            50% { filter: drop-shadow(0 2px 12px rgba(212,175,55,0.6)); }
+        }
+        
+        .tcm-user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .tcm-user-info .el-dropdown-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: var(--tcm-transition);
+        }
+        .tcm-user-info .el-dropdown-link:hover {
+            background: rgba(255,255,255,0.12);
+        }
+        
+        .tcm-status-indicator {
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .tcm-status-indicator.status-success { color: #a8e6cf; }
+        .tcm-status-indicator.status-error { color: #ff8a80; }
+        .tcm-status-indicator .fa-circle { font-size: 8px; }
+        .tcm-status-indicator.status-success .fa-circle { color: #69db7c; }
+        .tcm-status-indicator.status-error .fa-circle { color: #ff6b6b; animation: pulse 1.5s infinite; }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        
+        /* ===== 容器 ===== */
+        .tcm-container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 24px;
+            animation: fadeInUp 0.5s ease;
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* ===== 卡片系统 ===== */
+        .tcm-card {
+            background: white;
+            border-radius: var(--tcm-radius-md);
+            box-shadow: var(--tcm-shadow-sm);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(0,0,0,0.04);
+            transition: var(--tcm-transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .tcm-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--tcm-gradient-1);
+            opacity: 0;
+            transition: var(--tcm-transition);
+        }
+        
+        .tcm-card:hover {
+            box-shadow: var(--tcm-shadow-md);
+            transform: translateY(-2px);
+            border-color: rgba(44,124,108,0.1);
+        }
+        .tcm-card:hover::before { opacity: 1; }
+        
+        .tcm-card-title {
+            color: var(--tcm-primary);
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid var(--tcm-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .tcm-card-title i { font-size: 20px; }
+        
+        /* ===== 统计卡片 ===== */
+        .tcm-stat-card {
+            background: white;
+            border-radius: var(--tcm-radius-md);
+            padding: 24px 20px;
+            box-shadow: var(--tcm-shadow-sm);
+            border: 1px solid rgba(0,0,0,0.04);
+            text-align: center;
+            transition: var(--tcm-transition);
+            position: relative;
+            overflow: hidden;
+        }
+        .tcm-stat-card:hover {
+            box-shadow: var(--tcm-shadow-md);
+            transform: translateY(-3px);
+        }
+        .stat-icon-wrapper {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 14px;
+            font-size: 22px;
+            color: white;
+            transition: var(--tcm-transition);
+        }
+        .tcm-stat-card:hover .stat-icon-wrapper {
+            transform: scale(1.08);
+        }
+        .stat-icon-wrapper.green { background: linear-gradient(135deg, #2c7c6c, #4a9e8e); }
+        .stat-icon-wrapper.blue { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+        .stat-icon-wrapper.orange { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+        .stat-icon-wrapper.purple { background: linear-gradient(135deg, #8b5cf6, #a78bfa); }
+        
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--tcm-dark);
+            margin: 6px 0;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-label {
+            color: #8c8f9e;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .stat-trend {
+            font-size: 12px;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .stat-trend.up { color: #2c7c6c; }
+        .stat-trend.down { color: #c0392b; }
+        
+        /* ===== 图片上传 ===== */
+        .tcm-image-preview {
+            border: 2px dashed #e0e0e0;
+            border-radius: var(--tcm-radius-md);
+            padding: 24px;
+            text-align: center;
+            background: #fafbfc;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--tcm-transition);
+        }
+        .tcm-image-preview:hover {
+            border-color: var(--tcm-primary);
+            background: linear-gradient(135deg, #f0f9f7, #e8f5f0);
+            transform: scale(1.01);
+        }
+        .tcm-image-preview.has-image {
+            border-style: solid;
+            border-color: var(--tcm-primary);
+            background: white;
+        }
+        
+        /* ===== 诊断结果 ===== */
+        .tcm-diagnosis-result {
+            background: linear-gradient(135deg, #f8fdfa, #eef8f4);
+            border: 1px solid rgba(44,124,108,0.15);
+            border-radius: var(--tcm-radius-md);
+            padding: 24px;
+            margin-top: 20px;
+            animation: fadeInUp 0.5s ease;
+        }
+        .diagnosis-result-card {
+            background: white;
+            border-radius: var(--tcm-radius-md);
+            padding: 24px;
+            box-shadow: var(--tcm-shadow-sm);
+            border: 1px solid rgba(44,124,108,0.1);
+            border-left: 4px solid var(--tcm-primary);
+        }
+        .diagnosis-result-card p { margin-bottom: 0; }
+        .diagnosis-result-card ul, .diagnosis-result-card ol { margin-bottom: 8px !important; }
+        .diagnosis-result-card li { margin: 4px 0 !important; }
+        .diagnosis-result-card h3 + p, .diagnosis-result-card h2 + p, .diagnosis-result-card h4 + p { margin-top: 4px !important; }
+        .diagnosis-result-card p:empty { display: none; }
+        
+        .diagnosis-section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--tcm-primary-dark);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--tcm-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .syndrome-result-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 15px;
+            color: white;
+            margin: 4px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            transition: var(--tcm-transition);
+        }
+        .syndrome-result-badge:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+        }
+        .syndrome-result-badge.primary { background: var(--tcm-gradient-1); }
+        .syndrome-result-badge.secondary { background: var(--tcm-gradient-2); }
+        .syndrome-result-badge.accent { background: var(--tcm-gradient-3); color: var(--tcm-dark); }
+        
+        /* ===== 追问模块 ===== */
+        .follow-up-section {
+            background: #f8faf9;
+            border-radius: var(--tcm-radius-md);
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid #e8edec;
+        }
+        .follow-up-section h5 {
+            color: var(--tcm-primary);
+            font-weight: 600;
+        }
+        
+        /* ===== 知识库 ===== */
+        .kb-match-item {
+            background: white;
+            border-radius: var(--tcm-radius-sm);
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            border: 1px solid #edf0f2;
+            transition: var(--tcm-transition);
+            animation: fadeInUp 0.4s ease;
+        }
+        .kb-match-item:hover {
+            border-color: var(--tcm-primary);
+            box-shadow: 0 4px 16px rgba(44,124,108,0.1);
+            transform: translateX(4px);
+        }
+        .kb-match-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .kb-syndrome-name {
+            font-weight: 600;
+            color: var(--tcm-dark);
+            font-size: 15px;
+        }
+        .kb-category-tag {
+            font-size: 11px;
+            color: var(--tcm-primary);
+            background: #e8f5f0;
+            padding: 3px 10px;
+            border-radius: 12px;
+            margin-left: 8px;
+            font-weight: 500;
+        }
+        .kb-score {
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--tcm-primary);
+            font-variant-numeric: tabular-nums;
+        }
+        .kb-match-detail {
+            font-size: 13px;
+            color: #666;
+            margin-top: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .kb-match-detail span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .kb-treatment {
+            font-size: 13px;
+            color: var(--tcm-secondary);
+            margin-top: 8px;
+            padding: 6px 12px;
+            background: #fdf6ec;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        /* ===== 置信度评估 ===== */
+        .confidence-card {
+            background: white;
+            border-radius: var(--tcm-radius-md);
+            padding: 20px;
+            border: 1px solid #edf0f2;
+        }
+        .confidence-item {
+            margin-bottom: 16px;
+            padding: 8px 0;
+        }
+        .confidence-item:last-child { margin-bottom: 0; }
+        .confidence-item label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        .confidence-item label .conf-value {
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .confidence-overall {
+            text-align: center;
+            padding: 24px 16px;
+            margin-bottom: 20px;
+            background: var(--tcm-gradient-1);
+            border-radius: var(--tcm-radius-md);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        .confidence-overall::after {
+            content: '';
+            position: absolute;
+            top: -50%; right: -50%;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+            animation: confGlow 4s ease-in-out infinite;
+        }
+        @keyframes confGlow {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(-20%, -10%); }
+        }
+        .confidence-overall .big-number {
+            font-size: 48px;
+            font-weight: 800;
+            line-height: 1.1;
+            position: relative;
+            z-index: 1;
+        }
+        .confidence-overall .conf-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 4px;
+            position: relative;
+            z-index: 1;
+        }
+        .conf-dimension-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .conf-dimension-label i {
+            width: 20px;
+            color: var(--tcm-primary);
+            font-size: 15px;
+        }
+        .conf-dimension-detail {
+            font-size: 12px;
+            color: #999;
+            margin-top: 2px;
+            padding-left: 28px;
+        }
+        
+        /* ===== 进度条动画 ===== */
+        .el-progress-bar__inner {
+            transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+        
+        /* ===== 标签 ===== */
+        .syndrome-tag {
+            display: inline-block;
+            background: var(--tcm-gradient-1);
+            color: white;
+            padding: 8px 18px;
+            border-radius: 24px;
+            margin: 5px;
+            font-weight: 500;
+            box-shadow: 0 3px 8px rgba(44, 124, 108, 0.2);
+            transition: var(--tcm-transition);
+        }
+        .syndrome-tag:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(44, 124, 108, 0.3);
+        }
+        .symptom-tag {
+            display: inline-block;
+            background: var(--tcm-light);
+            color: var(--tcm-dark);
+            padding: 5px 12px;
+            border-radius: 16px;
+            margin: 3px;
+            border: 1px solid #e0e0e0;
+            transition: var(--tcm-transition);
+            font-size: 13px;
+        }
+        .symptom-tag:hover {
+            border-color: var(--tcm-primary);
+            background: #f0f9f7;
+        }
+        
+        /* ===== 患者列表 ===== */
+        .patient-list {
+            max-height: 480px;
+            overflow-y: auto;
+        }
+        .patient-item {
+            padding: 14px 16px !important;
+            border-radius: var(--tcm-radius-sm);
+            cursor: pointer;
+            transition: var(--tcm-transition);
+            border-bottom: 1px solid #f0f0f0 !important;
+            margin-bottom: 2px;
+        }
+        .patient-item:last-child { border-bottom: none !important; }
+        .patient-item:hover {
+            background: #f8faf9;
+            padding-left: 20px !important;
+        }
+        .patient-item.active {
+            background: linear-gradient(135deg, #e8f5f0, #f0f9f7);
+            border-left: 3px solid var(--tcm-primary) !important;
+            border-radius: var(--tcm-radius-sm);
+        }
+        .patient-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: white;
+            flex-shrink: 0;
+        }
+        .patient-avatar.male { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+        .patient-avatar.female { background: linear-gradient(135deg, #ec4899, #f472b6); }
+        
+        /* ===== 按钮增强 ===== */
+        .el-button {
+            border-radius: 8px !important;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+        .el-button--primary {
+            background: var(--tcm-gradient-1) !important;
+            border: none !important;
+        }
+        .el-button--primary:hover {
+            background: linear-gradient(135deg, #1a5f52, #2c7c6c) !important;
+            box-shadow: 0 4px 14px rgba(44,124,108,0.3) !important;
+            transform: translateY(-1px);
+        }
+        .el-button--primary:active {
+            transform: translateY(0);
+        }
+        .el-button--primary.is-loading {
+            opacity: 0.8;
+        }
+        .el-button.is-disabled {
+            opacity: 0.5;
+        }
+        
+        /* ===== Element UI 覆盖 ===== */
+        .el-collapse-item__header {
+            font-weight: 600;
+            font-size: 15px;
+            padding: 0 4px;
+        }
+        .el-collapse-item__wrap { border-bottom: none; }
+        .el-collapse { border-top: none; }
+        .el-collapse-item:last-child { border-bottom: 1px solid #EBEEF5; }
+        .el-tabs--card > .el-tabs__header .el-tabs__item {
+            border-radius: 8px 8px 0 0;
+            font-weight: 500;
+        }
+        .el-tabs--card > .el-tabs__header .el-tabs__item.is-active {
+            background: white;
+            border-bottom-color: white;
+            color: var(--tcm-primary);
+            font-weight: 600;
+        }
+        .el-alert { border-radius: var(--tcm-radius-sm); }
+        .el-progress-bar__outer { border-radius: 6px; }
+        .el-progress-bar__inner { border-radius: 6px; }
+        .el-tag { border-radius: 6px; }
+        .el-input__inner:focus {
+            border-color: var(--tcm-primary) !important;
+        }
+        .el-select .el-input.is-focus .el-input__inner {
+            border-color: var(--tcm-primary) !important;
+        }
+        
+        /* ===== 分析加载动画 ===== */
+        .analysis-loading {
+            text-align: center;
+            padding: 48px 20px;
+        }
+        .analysis-spinner {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+        .analysis-spinner .ring {
+            position: absolute;
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            animation: spin 1.2s linear infinite;
+        }
+        .analysis-spinner .ring:nth-child(1) { border-top-color: var(--tcm-primary); animation-delay: 0s; }
+        .analysis-spinner .ring:nth-child(2) { border-right-color: var(--tcm-accent); animation-delay: 0.15s; width: 80%; height: 80%; top: 10%; left: 10%; }
+        .analysis-spinner .ring:nth-child(3) { border-bottom-color: var(--tcm-secondary); animation-delay: 0.3s; width: 60%; height: 60%; top: 20%; left: 20%; }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .analysis-loading h5 {
+            color: var(--tcm-primary);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .analysis-loading .progress {
+            max-width: 320px;
+            margin: 16px auto 0;
+            height: 8px;
+            border-radius: 4px;
+            background: #e8edec;
+        }
+        .analysis-loading .progress-bar {
+            background: var(--tcm-gradient-1);
+            border-radius: 4px;
+            transition: width 0.4s ease;
+        }
+        
+        .analysis-steps {
+            max-width: 420px;
+            margin: 20px auto 0;
+            text-align: left;
+        }
+        .analysis-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            font-size: 13px;
+            color: #999;
+            transition: var(--tcm-transition);
+        }
+        .analysis-step.active { color: var(--tcm-primary); font-weight: 500; }
+        .analysis-step.done { color: #2c7c6c; }
+        .analysis-step .step-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        /* ===== Alert 增强 ===== */
+        .alert {
+            border-radius: var(--tcm-radius-sm);
+            border: none;
+        }
+        .alert-success {
+            background: linear-gradient(135deg, #e8f5f0, #f0f9f7);
+            color: var(--tcm-primary-dark);
+        }
+        .alert-warning {
+            background: linear-gradient(135deg, #fff8e1, #fff3cd);
+            color: #856404;
+        }
+        .alert-info {
+            background: linear-gradient(135deg, #e3f2fd, #e8f4fd);
+            color: #0c5460;
+        }
+        
+        /* ===== Vue 过渡 ===== */
+        .fade-enter-active, .fade-leave-active {
+            transition: opacity 0.4s ease;
+        }
+        .fade-enter, .fade-leave-to { opacity: 0; }
+        
+        .slide-fade-enter-active {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .slide-fade-leave-active {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .slide-fade-enter, .slide-fade-leave-to {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+        
+        /* ===== 空状态 ===== */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .empty-state-icon {
+            font-size: 48px;
+            color: #d0d5dd;
+            margin-bottom: 16px;
+        }
+        .empty-state p {
+            color: #8c8f9e;
+            font-size: 14px;
+        }
+        
+        /* ===== 骨架屏加载 ===== */
+        .skeleton-loader {
+            padding: 16px;
+        }
+        .skeleton-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            animation: skeletonPulse 1.5s ease-in-out infinite;
+        }
+        .skeleton-item:last-child { margin-bottom: 0; }
+        .skeleton-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #e8edec;
+            flex-shrink: 0;
+        }
+        .skeleton-line {
+            height: 14px;
+            background: #e8edec;
+            border-radius: 6px;
+            flex-grow: 1;
+        }
+        .skeleton-line.short { max-width: 60%; }
+        .skeleton-line:not(:last-child) { margin-bottom: 8px; }
+        
+        @keyframes skeletonPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* ===== 快捷操作按钮 ===== */
+        .quick-action-btn {
+            border-radius: var(--tcm-radius-sm) !important;
+            padding: 16px 8px !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            transition: var(--tcm-transition) !important;
+            border: 1px solid #e8edec !important;
+            background: white !important;
+        }
+        .quick-action-btn:hover {
+            transform: translateY(-3px) !important;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08) !important;
+            border-color: var(--tcm-primary) !important;
+        }
+        .quick-action-btn i {
+            font-size: 20px !important;
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        /* ===== 响应式 ===== */
+        @media (max-width: 768px) {
+            .tcm-container { padding: 12px; }
+            .tcm-card { padding: 16px; }
+            .tcm-card-title { font-size: 16px; }
+            .tcm-logo { font-size: 18px; }
+            .tcm-logo i { font-size: 22px; }
+            .tcm-user-info .tcm-status-indicator { display: none; }
+            .stat-number { font-size: 26px; }
+            .confidence-overall .big-number { font-size: 36px; }
+            .quick-action-btn { padding: 12px 8px !important; }
+            
+            .el-tabs--card > .el-tabs__header .el-tabs__item {
+                font-size: 13px;
+                padding: 0 12px;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .tcm-container { padding: 8px; }
+            .tcm-card { padding: 12px; margin-bottom: 16px; }
+            .kb-score { font-size: 15px; }
+            .kb-match-item { padding: 10px 12px; }
+        }
+
+        /* ===== 截图模式 ===== */
+        .screenshot-fab {
+            position: fixed; bottom: 30px; right: 30px; z-index: 9999;
+            width: 56px; height: 56px; border-radius: 50%;
+            background: linear-gradient(135deg, #2c7c6c, #1a6b4d);
+            color: white; border: none;
+            box-shadow: 0 4px 20px rgba(44,124,108,0.45);
+            cursor: pointer; font-size: 24px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.3s ease;
+        }
+        .screenshot-fab:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(44,124,108,0.55); }
+        .screenshot-fab:active { transform: scale(0.95); }
+
+        .screenshot-module-item {
+            display: flex; align-items: center;
+            padding: 14px 18px; border-radius: 10px;
+            background: #f8faf9; margin-bottom: 10px;
+            border: 1px solid #e8f0ec;
+            transition: all 0.2s ease;
+        }
+        .screenshot-module-item:hover { background: #edf5f1; border-color: #c8e6d9; }
+        .screenshot-module-item .smi-icon {
+            width: 40px; height: 40px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; margin-right: 14px; flex-shrink: 0;
+        }
+        .screenshot-module-item .smi-info { flex: 1; }
+        .screenshot-module-item .smi-name { font-weight: 600; color: #2c3e50; font-size: 15px; }
+        .screenshot-module-item .smi-desc { font-size: 12px; color: #999; margin-top: 2px; }
+        .screenshot-module-item .smi-status {
+            font-size: 11px; padding: 3px 10px; border-radius: 10px;
+            margin-right: 10px; flex-shrink: 0;
+        }
+        .screenshot-module-item .smi-status.available { background: #e8f5e9; color: #2e7d32; }
+        .screenshot-module-item .smi-status.unavailable { background: #fce4ec; color: #c62828; }
+
+        .screenshot-batch-bar {
+            display: flex; gap: 10px; margin-top: 16px;
+        }
+        .screenshot-batch-bar button {
+            flex: 1; padding: 12px; border-radius: 10px;
+            border: none; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: all 0.3s ease;
+        }
+        .screenshot-batch-bar button:hover { transform: translateY(-1px); }
+        .screenshot-batch-bar button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .screenshot-batch-bar .btn-batch {
+            background: linear-gradient(135deg, #2c7c6c, #1a6b4d);
+            color: white; box-shadow: 0 4px 12px rgba(44,124,108,0.3);
+        }
+        .screenshot-batch-bar .btn-batch:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(44,124,108,0.4); }
+        .screenshot-batch-bar .btn-all {
+            background: #f0f7ff; color: #409EFF; border: 1px solid #d0e4ff;
+        }
+        .screenshot-batch-bar .btn-all:hover:not(:disabled) { background: #e4f0ff; }
+    </style>
+</head>
+<body>
+    {% raw %}
+    <div id="app">
+        <!-- 顶部导航栏 -->
+        <header class="tcm-header">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="tcm-logo">
+                        <i class="fas fa-leaf"></i>
+                        基于多模态数据融合的中医辨证体系的诊疗系统
+                    </div>
+                    <div class="tcm-user-info">
+                        <el-dropdown v-on:command="handleUserCommand">
+                            <span class="el-dropdown-link">
+                                <i class="fas fa-user-circle fa-2x"></i>
+                                <span class="ms-2 fw-bold" v-text="currentUser.real_name || '医生'"></span>
+                                <i class="el-icon-arrow-down el-icon--right"></i>
+                            </span>
+                            <el-dropdown-menu slot="dropdown">
+                                <el-dropdown-item command="logout"><i class="fas fa-sign-out-alt me-2"></i>退出登录</el-dropdown-item>
+                            </el-dropdown-menu>
+                        </el-dropdown>
+                        <div class="tcm-status-indicator" v-bind:class="systemStatusClass">
+                            <i class="fas fa-circle me-2"></i><span v-text="systemStatusText"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主内容区 -->
+        <main class="tcm-container">
+            <!-- 快速操作和统计 -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="tcm-stat-card">
+                        <div class="stat-icon-wrapper green"><i class="fas fa-users"></i></div>
+                        <div class="stat-number" v-text="statistics.totalPatients || 0"></div>
+                        <div class="stat-label">累计患者</div>
+                        <div class="stat-trend up"><i class="fas fa-arrow-up"></i> 今日新增 <strong v-text="statistics.todayPatients || 0"></strong></div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="tcm-stat-card">
+                        <div class="stat-icon-wrapper blue"><i class="fas fa-file-medical"></i></div>
+                        <div class="stat-number" v-text="statistics.totalRecords || 0"></div>
+                        <div class="stat-label">诊疗记录</div>
+                        <div class="stat-trend up"><i class="fas fa-arrow-up"></i> 近7日 <strong v-text="statistics.recentDiagnoses || 0"></strong> 次</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="tcm-stat-card">
+                        <div class="stat-icon-wrapper orange"><i class="fas fa-brain"></i></div>
+                        <div class="stat-number" v-text="statistics.successRate || '0.0'"></div>
+                        <div class="stat-label">辨证准确率</div>
+                        <div class="stat-trend up"><i class="fas fa-check-circle"></i> 基于知识库验证</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="tcm-stat-card">
+                        <div class="stat-icon-wrapper purple"><i class="fas fa-clock"></i></div>
+                        <div class="stat-number" v-text="statistics.avgTime || 0"></div>
+                        <div class="stat-label">平均分析时间</div>
+                        <div class="stat-trend up"><i class="fas fa-bolt"></i> 秒级响应</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 主功能区域 -->
+            <div class="row">
+                <!-- 左侧：患者信息和数据采集 -->
+                <div class="col-lg-8">
+                    <el-tabs v-model="activeTab" type="card" v-on:tab-click="handleTabClick">
+                        <!-- 新患者接诊 -->
+                        <el-tab-pane label="新患者接诊" name="new">
+                            <div class="tcm-card">
+                                <h3 class="tcm-card-title">
+                                    <i class="fas fa-user-plus"></i>患者信息登记
+                                </h3>
+                                
+                                <el-form v-bind:model="patientForm" v-bind:rules="patientRules" ref="patientForm" label-width="120px">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <el-form-item label="姓名" prop="name">
+                                                <el-input v-model="patientForm.name" placeholder="请输入患者姓名"></el-input>
+                                            </el-form-item>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <el-form-item label="性别" prop="gender">
+                                                <el-radio-group v-model="patientForm.gender">
+                                                    <el-radio label="男">男</el-radio>
+                                                    <el-radio label="女">女</el-radio>
+                                                </el-radio-group>
+                                            </el-form-item>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <el-form-item label="年龄" prop="age">
+                                                <el-input-number v-model="patientForm.age" v-bind:min="0" v-bind:max="120" controls-position="right"></el-input-number>
+                                            </el-form-item>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <el-form-item label="联系电话" prop="phone">
+                                                <el-input v-model="patientForm.phone" placeholder="请输入联系电话"></el-input>
+                                            </el-form-item>
+                                        </div>
+                                    </div>
+                                    
+                                    <el-form-item label="主诉" prop="chiefComplaint">
+                                        <el-input 
+                                            type="textarea" 
+                                            v-model="patientForm.chiefComplaint" 
+                                            v-bind:rows="3"
+                                            placeholder="请输入患者主诉，如：反复咳嗽、咳痰1月余"
+                                        ></el-input>
+                                    </el-form-item>
+                                    
+                                    <el-form-item label="现病史" prop="presentIllness">
+                                        <el-input 
+                                            type="textarea" 
+                                            v-model="patientForm.presentIllness" 
+                                            v-bind:rows="3"
+                                            placeholder="详细描述现病史"
+                                        ></el-input>
+                                    </el-form-item>
+                                    
+                                    <el-form-item label="既往史" prop="pastHistory">
+                                        <el-input 
+                                            type="textarea" 
+                                            v-model="patientForm.pastHistory" 
+                                            v-bind:rows="2"
+                                            placeholder="既往病史、过敏史等"
+                                        ></el-input>
+                                    </el-form-item>
+                                    
+                                    <div class="d-flex justify-content-between mt-4">
+                                        <el-button v-on:click="resetPatientForm">重置</el-button>
+                                        <el-button type="primary" v-on:click="savePatientInfo" icon="fas fa-save" v-bind:loading="savingPatient">
+                                            <span v-if="savingPatient">保存中...</span>
+                                            <span v-else>保存患者信息</span>
+                                        </el-button>
+                                    </div>
+                                </el-form>
+                            </div>
+                        </el-tab-pane>
+                        
+                        <!-- 多模态数据采集 -->
+                        <el-tab-pane label="数据采集" name="data">
+                            <div class="tcm-card">
+                                <h3 class="tcm-card-title">
+                                    <i class="fas fa-camera"></i>多模态数据采集
+                                </h3>
+                                
+                                <div class="row">
+                                    <!-- 舌诊图像采集 -->
+                                    <div class="col-md-6 mb-4">
+                                        <div class="tcm-card">
+                                            <h5 class="mb-3"><i class="fas fa-tooth"></i> 舌诊图像</h5>
+                                            <div class="tcm-image-preview" v-on:click="triggerTongueImageUpload">
+                                                <div v-if="!tongueImageUrl">
+                                                    <i class="fas fa-camera fa-3x text-muted mb-3"></i>
+                                                    <p class="text-muted">点击上传舌诊图像</p>
+                                                    <p class="text-muted small">支持 JPG、PNG 格式，建议在自然光下拍摄</p>
+                                                </div>
+                                                <div v-else>
+                                                    <img v-bind:src="tongueImageUrl" alt="舌诊图像" style="max-width: 100%; max-height: 200px; border-radius: 8px;">
+                                                    <p class="mt-2">已上传舌诊图像</p>
+                                                    <p class="text-muted small" v-if="tongueImageInfo" v-text="tongueImageInfo.filename"></p>
+                                                </div>
+                                            </div>
+                                            <input type="file" ref="tongueImageInput" v-on:change="handleTongueImageUpload" accept="image/*" style="display: none;">
+                                            
+                                            <div class="mt-3">
+                                                <el-button type="primary" size="small" v-on:click="analyzeTongueImage" v-bind:disabled="!tongueImageUrl || analyzingImage" v-bind:loading="analyzingImage">
+                                                    <i class="fas fa-search me-1"></i><span v-if="analyzingImage">分析中...</span><span v-else>分析舌象特征</span>
+                                                </el-button>
+                                                <el-button size="small" v-on:click="clearTongueImage" v-if="tongueImageUrl">
+                                                    清除
+                                                </el-button>
+                                            </div>
+                                            
+                                            <!-- 舌象分析结果 -->
+                                            <transition name="slide-fade">
+                                                <div v-if="tongueAnalysis" class="mt-3">
+                                                    <div class="diagnosis-result-card" style="border-left-color: var(--tcm-accent);">
+                                                        <div class="diagnosis-section-title">
+                                                            <i class="fas fa-tooth" style="color: var(--tcm-accent);"></i>舌象分析结果
+                                                        </div>
+                                                        <div class="row g-2">
+                                                            <div class="col-6">
+                                                                <div style="background: #f8faf9; border-radius: 8px; padding: 10px;">
+                                                                    <small class="text-muted">舌色</small>
+                                                                    <div style="font-weight: 600; color: var(--tcm-dark);">{{ tongueAnalysis.tongue_color || '未知' }}</div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <div style="background: #f8faf9; border-radius: 8px; padding: 10px;">
+                                                                    <small class="text-muted">舌苔</small>
+                                                                    <div style="font-weight: 600; color: var(--tcm-dark);">{{ tongueAnalysis.coating || '未知' }}</div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <div style="background: #f8faf9; border-radius: 8px; padding: 10px;">
+                                                                    <small class="text-muted">裂纹</small>
+                                                                    <div style="font-weight: 600; color: var(--tcm-dark);">{{ tongueAnalysis.fissure || '未知' }}</div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <div style="background: #f8faf9; border-radius: 8px; padding: 10px;">
+                                                                    <small class="text-muted">齿痕</small>
+                                                                    <div style="font-weight: 600; color: var(--tcm-dark);">{{ tongueAnalysis.tooth_mark || '未知' }}</div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- 高级特征折叠面板 -->
+                                                        <div v-if="tongueAnalysis.advanced && tongueAnalysis.advanced.length > 0" class="mt-3">
+                                                            <el-collapse>
+                                                                <el-collapse-item title="更多舌象特征">
+                                                                    <div class="d-flex flex-wrap gap-2">
+                                                                        <el-tag v-for="(feat, idx) in tongueAnalysis.advanced" :key="idx" type="info" size="small">
+                                                                            {{ feat }}
+                                                                        </el-tag>
+                                                                    </div>
+                                                                </el-collapse-item>
+                                                            </el-collapse>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </transition>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 症状描述 -->
+                                <div class="tcm-card mt-3">
+                                    <h5 class="mb-3"><i class="fas fa-notes-medical"></i> 症状描述</h5>
+                                    <el-form v-bind:model="symptomForm" ref="symptomForm">
+                                        <el-form-item label="症状选择">
+                                            <el-select 
+                                                v-model="selectedSymptoms" 
+                                                multiple 
+                                                filterable 
+                                                placeholder="选择或输入症状"
+                                                style="width: 100%;"
+                                            >
+                                                <el-option
+                                                    v-for="symptom in symptomOptions"
+                                                    v-bind:key="symptom.symptom_id"
+                                                    v-bind:label="symptom.symptom_name"
+                                                    v-bind:value="symptom.symptom_id"
+                                                >
+                                                    <span v-text="symptom.symptom_name"></span>
+                                                    <span class="float-end text-muted small" v-text="symptom.symptom_category"></span>
+                                                </el-option>
+                                            </el-select>
+                                        </el-form-item>
+                                        
+                                        <el-form-item label="详细描述">
+                                            <el-input 
+                                                type="textarea" 
+                                                v-model="symptomForm.description" 
+                                                v-bind:rows="3"
+                                                placeholder="详细描述症状特点、发生时间、加重缓解因素等"
+                                            ></el-input>
+                                        </el-form-item>
+                                        
+                                        <div class="d-flex justify-content-between">
+                                            <el-button v-on:click="showSymptomDialog">
+                                                <i class="fas fa-plus me-1"></i>添加自定义症状
+                                            </el-button>
+                                            <el-button type="primary" v-on:click="saveSymptomData">
+                                                <i class="fas fa-check me-1"></i>保存症状信息
+                                            </el-button>
+                                        </div>
+                                    </el-form>
+                                </div>
+                                
+                                <!-- 体检报告上传 -->
+                                <div class="tcm-card mt-3">
+                                    <h5 class="mb-3"><i class="fas fa-file-alt"></i> 体检报告（可选）</h5>
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <el-upload
+                                                action="/api/ocr/upload"
+                                                :on-success="handleOcrSuccess"
+                                                :on-error="handleOcrError"
+                                                :before-upload="beforeOcrUpload"
+                                                :show-file-list="false"
+                                                accept="image/jpeg,image/png"
+                                            >
+                                                <el-button size="small" type="primary">
+                                                    <i class="fas fa-upload me-1"></i>上传体检报告图片
+                                                </el-button>
+                                            </el-upload>
+                                            <div class="text-muted small mt-2">支持 JPG/PNG 格式，建议拍摄清晰</div>
+                                        </div>
+                                        <div class="col-md-4 text-end">
+                                            <el-button size="small" type="text" @click="showOcrHelp" v-if="ocrIndicators.length === 0">
+                                                <i class="fas fa-question-circle"></i> 示例报告
+                                            </el-button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- 识别结果表格 -->
+                                    <transition name="slide-fade">
+                                        <div v-if="ocrIndicators.length > 0" class="mt-4">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <p class="text-muted mb-0"><i class="fas fa-check-circle text-success me-1"></i> 识别到的指标：</p>
+                                                <el-button size="small" type="text" @click="clearOcrResults">
+                                                    <i class="fas fa-trash-alt me-1"></i>清除
+                                                </el-button>
+                                            </div>
+                                            <el-table :data="ocrIndicators" border stripe size="small" style="width: 100%; border-radius: 8px; overflow: hidden;">
+                                                <el-table-column prop="name" label="指标名称" width="150"></el-table-column>
+                                                <el-table-column prop="value" label="数值" width="120"></el-table-column>
+                                                <el-table-column prop="unit" label="单位" width="100"></el-table-column>
+                                                <el-table-column prop="reference" label="参考范围"></el-table-column>
+                                                <el-table-column label="操作" width="80">
+                                                    <template slot-scope="scope">
+                                                        <el-button type="text" size="small" @click="editOcrIndicator(scope.$index)">
+                                                            <i class="fas fa-edit"></i>
+                                                        </el-button>
+                                                    </template>
+                                                </el-table-column>
+                                            </el-table>
+                                            <div class="mt-2 text-muted small">
+                                                <i class="fas fa-info-circle me-1"></i> 可点击编辑按钮修正识别结果
+                                            </div>
+                                        </div>
+                                    </transition>
+                                </div>
+                                
+                                <!-- 脉诊采集 -->
+                                <div class="tcm-card mt-3">
+                                    <h5 class="mb-3"><i class="fas fa-hand-holding-heart"></i> 脉诊（可选）</h5>
+                                    <el-form label-width="100px">
+                                        <el-form-item label="脉象">
+                                            <el-select v-model="pulseType" placeholder="请选择脉象" clearable filterable>
+                                                <el-option label="浮脉" value="浮脉"></el-option>
+                                                <el-option label="沉脉" value="沉脉"></el-option>
+                                                <el-option label="迟脉" value="迟脉"></el-option>
+                                                <el-option label="数脉" value="数脉"></el-option>
+                                                <el-option label="滑脉" value="滑脉"></el-option>
+                                                <el-option label="涩脉" value="涩脉"></el-option>
+                                                <el-option label="弦脉" value="弦脉"></el-option>
+                                                <el-option label="紧脉" value="紧脉"></el-option>
+                                                <el-option label="缓脉" value="缓脉"></el-option>
+                                                <el-option label="弱脉" value="弱脉"></el-option>
+                                                <el-option label="细脉" value="细脉"></el-option>
+                                                <el-option label="洪脉" value="洪脉"></el-option>
+                                                <el-option label="濡脉" value="濡脉"></el-option>
+                                                <el-option label="微脉" value="微脉"></el-option>
+                                                <el-option label="散脉" value="散脉"></el-option>
+                                                <el-option label="芤脉" value="芤脉"></el-option>
+                                                <el-option label="革脉" value="革脉"></el-option>
+                                                <el-option label="牢脉" value="牢脉"></el-option>
+                                                <el-option label="实脉" value="实脉"></el-option>
+                                                <el-option label="虚脉" value="虚脉"></el-option>
+                                                <el-option label="促脉" value="促脉"></el-option>
+                                                <el-option label="结脉" value="结脉"></el-option>
+                                                <el-option label="代脉" value="代脉"></el-option>
+                                            </el-select>
+                                        </el-form-item>
+                                        <el-form-item label="脉象描述">
+                                            <el-input 
+                                                type="textarea" 
+                                                v-model="pulseDescription" 
+                                                :rows="2"
+                                                placeholder="可补充描述，如：轻按即得，重按稍减"
+                                            ></el-input>
+                                        </el-form-item>
+                                    </el-form>
+                                </div>
+
+                                <!-- 面诊标注模块（中医望诊 - 用于数据收集） -->
+                                <el-collapse class="mt-4">
+                                    <el-collapse-item title="面诊标注（中医望诊 - 用于数据收集）" name="face_diagnosis">
+                                        <el-form label-width="120px" label-position="top">
+                                            <!-- 图片上传 -->
+                                            <el-form-item label="面诊图片">
+                                                <div class="tcm-image-preview" @click="triggerFaceLabelUpload">
+                                                    <div v-if="!faceLabelImageUrl">
+                                                        <i class="fas fa-camera fa-3x text-muted mb-3"></i>
+                                                        <p class="text-muted">点击上传面诊图像</p>
+                                                    </div>
+                                                    <div v-else>
+                                                        <img :src="faceLabelImageUrl" style="max-width: 200px; border-radius: 8px;">
+                                                    </div>
+                                                </div>
+                                                <input type="file" ref="faceLabelInput" @change="handleFaceLabelUpload" accept="image/*" style="display: none;">
+                                            </el-form-item>
+
+                                            <!-- 1. 神色 -->
+                                            <div class="tcm-card mb-3">
+                                                <h5><i class="fas fa-eye"></i> 一、神色（精神与光泽）</h5>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <el-form-item label="眼神">
+                                                            <el-select v-model="faceLabel.spirit.eyes" placeholder="请选择">
+                                                                <el-option label="有神" value="有神"></el-option>
+                                                                <el-option label="少神" value="少神"></el-option>
+                                                                <el-option label="无神" value="无神"></el-option>
+                                                                <el-option label="不明" value="不明"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <el-form-item label="面色光泽">
+                                                            <el-select v-model="faceLabel.spirit.complexion" placeholder="请选择">
+                                                                <el-option label="润泽" value="润泽"></el-option>
+                                                                <el-option label="晦暗" value="晦暗"></el-option>
+                                                                <el-option label="枯槁" value="枯槁"></el-option>
+                                                                <el-option label="正常" value="正常"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                </div>
+                                                <el-form-item label="神色综合描述">
+                                                    <el-input type="textarea" v-model="faceLabel.spirit.overall" rows="2"></el-input>
+                                                </el-form-item>
+                                            </div>
+
+                                            <!-- 2. 面色 -->
+                                            <div class="tcm-card mb-3">
+                                                <h5><i class="fas fa-palette"></i> 二、面色（五色主病）</h5>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="主色调">
+                                                            <el-select v-model="faceLabel.color.main" placeholder="请选择">
+                                                                <el-option label="青" value="青"></el-option>
+                                                                <el-option label="赤" value="赤"></el-option>
+                                                                <el-option label="黄" value="黄"></el-option>
+                                                                <el-option label="白" value="白"></el-option>
+                                                                <el-option label="黑" value="黑"></el-option>
+                                                                <el-option label="正常" value="正常"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="面色详情">
+                                                            <el-input v-model="faceLabel.color.detail" placeholder="如：淡白、萎黄、潮红"></el-input>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="颜色分布区域">
+                                                            <el-input v-model="faceLabel.color.region" placeholder="如：两颧潮红"></el-input>
+                                                        </el-form-item>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- 3. 形态与轮廓 -->
+                                            <div class="tcm-card mb-3">
+                                                <h5><i class="fas fa-shapes"></i> 三、形态与轮廓</h5>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="脸型/形态">
+                                                            <el-select v-model="faceLabel.shape.type" placeholder="请选择">
+                                                                <el-option label="正常" value="正常"></el-option>
+                                                                <el-option label="消瘦" value="消瘦"></el-option>
+                                                                <el-option label="虚浮肿胀" value="虚浮肿胀"></el-option>
+                                                                <el-option label="不对称" value="不对称"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="肌肉充实度">
+                                                            <el-select v-model="faceLabel.shape.muscle" placeholder="请选择">
+                                                                <el-option label="充实" value="充实"></el-option>
+                                                                <el-option label="松软" value="松软"></el-option>
+                                                                <el-option label="萎缩" value="萎缩"></el-option>
+                                                                <el-option label="正常" value="正常"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="浮肿">
+                                                            <el-radio-group v-model="faceLabel.shape.edema">
+                                                                <el-radio :label="true">有</el-radio>
+                                                                <el-radio :label="false">无</el-radio>
+                                                            </el-radio-group>
+                                                            <el-input v-if="faceLabel.shape.edema" v-model="faceLabel.shape.edema_location" placeholder="浮肿部位" class="mt-2"></el-input>
+                                                        </el-form-item>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- 4. 五官局部特征 -->
+                                            <div class="tcm-card mb-3">
+                                                <h5><i class="fas fa-face-smile"></i> 四、五官局部特征</h5>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="眼睑状态">
+                                                            <el-select v-model="faceLabel.features.eyelid" placeholder="请选择">
+                                                                <el-option label="正常" value="正常"></el-option>
+                                                                <el-option label="水肿" value="水肿"></el-option>
+                                                                <el-option label="下垂" value="下垂"></el-option>
+                                                                <el-option label="眼袋" value="眼袋"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="鼻头颜色">
+                                                            <el-select v-model="faceLabel.features.nasal_color" placeholder="请选择">
+                                                                <el-option label="正常" value="正常"></el-option>
+                                                                <el-option label="红赤" value="红赤"></el-option>
+                                                                <el-option label="苍白" value="苍白"></el-option>
+                                                                <el-option label="青紫" value="青紫"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="口唇颜色">
+                                                            <el-select v-model="faceLabel.features.lip_color" placeholder="请选择">
+                                                                <el-option label="淡红" value="淡红"></el-option>
+                                                                <el-option label="淡白" value="淡白"></el-option>
+                                                                <el-option label="红赤" value="红赤"></el-option>
+                                                                <el-option label="紫暗" value="紫暗"></el-option>
+                                                                <el-option label="干裂" value="干裂"></el-option>
+                                                                <el-option label="正常" value="正常"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <el-form-item label="唇部润泽度">
+                                                            <el-select v-model="faceLabel.features.lip_moisture" placeholder="请选择">
+                                                                <el-option label="滋润" value="滋润"></el-option>
+                                                                <el-option label="干燥" value="干燥"></el-option>
+                                                                <el-option label="脱屑" value="脱屑"></el-option>
+                                                                <el-option label="皲裂" value="皲裂"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <el-form-item label="舌象（如可见）">
+                                                            <el-checkbox v-model="faceLabel.features.tongue_visible">舌头可见</el-checkbox>
+                                                            <div v-if="faceLabel.features.tongue_visible" class="row mt-2">
+                                                                <div class="col-6">
+                                                                    <el-input v-model="faceLabel.features.tongue_color" placeholder="舌色"></el-input>
+                                                                </div>
+                                                                <div class="col-6">
+                                                                    <el-input v-model="faceLabel.features.tongue_coating" placeholder="舌苔"></el-input>
+                                                                </div>
+                                                            </div>
+                                                        </el-form-item>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- 5. 皮肤质地与瑕疵 -->
+                                            <div class="tcm-card mb-3">
+                                                <h5><i class="fas fa-hand-peace"></i> 五、皮肤质地与瑕疵</h5>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="皮肤质地">
+                                                            <el-select v-model="faceLabel.skin.texture" placeholder="请选择">
+                                                                <el-option label="光滑" value="光滑"></el-option>
+                                                                <el-option label="粗糙" value="粗糙"></el-option>
+                                                                <el-option label="油腻" value="油腻"></el-option>
+                                                                <el-option label="干燥" value="干燥"></el-option>
+                                                                <el-option label="正常" value="正常"></el-option>
+                                                            </el-select>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="痤疮">
+                                                            <el-radio-group v-model="faceLabel.skin.acne">
+                                                                <el-radio :label="true">有</el-radio>
+                                                                <el-radio :label="false">无</el-radio>
+                                                            </el-radio-group>
+                                                            <el-input v-if="faceLabel.skin.acne" v-model="faceLabel.skin.acne_location" placeholder="部位" class="mt-2"></el-input>
+                                                        </el-form-item>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <el-form-item label="色斑">
+                                                            <el-radio-group v-model="faceLabel.skin.spots">
+                                                                <el-radio :label="true">有</el-radio>
+                                                                <el-radio :label="false">无</el-radio>
+                                                            </el-radio-group>
+                                                            <el-input v-if="faceLabel.skin.spots" v-model="faceLabel.skin.spots_location" placeholder="部位" class="mt-2"></el-input>
+                                                        </el-form-item>
+                                                    </div>
+                                                </div>
+                                                <el-form-item label="其他皮肤特征">
+                                                    <el-input type="textarea" v-model="faceLabel.skin.other" rows="2"></el-input>
+                                                </el-form-item>
+                                            </div>
+
+                                            <!-- 标注信息 -->
+                                            <div class="tcm-card">
+                                                <h5><i class="fas fa-info-circle"></i> 标注信息</h5>
+                                                <el-form-item label="补充说明">
+                                                    <el-input type="textarea" v-model="faceLabel.notes" rows="2"></el-input>
+                                                </el-form-item>
+                                                <el-form-item>
+                                                    <el-button type="primary" @click="saveFaceDiagnosis" :loading="faceLabelSaving" size="large">保存望诊标注</el-button>
+                                                    <el-button @click="resetFaceDiagnosis">重置</el-button>
+                                                </el-form-item>
+                                            </div>
+                                        </el-form>
+                                    </el-collapse-item>
+                                </el-collapse>
+                            </div>
+                        </el-tab-pane>
+                        
+                        <!-- 辨证分析 -->
+                        <el-tab-pane label="辨证分析" name="diagnosis">
+                            <div class="tcm-card">
+                                <transition name="fade" mode="out-in">
+                                    <div v-if="currentPatient" key="has-patient" class="d-flex align-items-center justify-content-between" style="background: linear-gradient(135deg, #e8f5f0, #f0f9f7); border-radius: var(--tcm-radius-sm); padding: 14px 20px; margin-bottom: 20px; border-left: 4px solid var(--tcm-primary);">
+                                        <div>
+                                            <strong style="color: var(--tcm-primary-dark);"><i class="fas fa-user me-2"></i>当前患者：</strong>
+                                            <span style="font-weight: 600;">{{ currentPatient.name }}</span>
+                                            <span class="text-muted">（{{ currentPatient.gender }}，{{ currentPatient.age }}岁）</span>
+                                        </div>
+                                        <span style="font-size: 13px; color: var(--tcm-primary); background: rgba(44,124,108,0.1); padding: 4px 14px; border-radius: 20px;">
+                                            <i class="fas fa-stethoscope me-1"></i>待辨证
+                                        </span>
+                                    </div>
+                                    <div v-else key="no-patient" class="text-center" style="background: #fff8e1; border-radius: var(--tcm-radius-sm); padding: 14px 20px; margin-bottom: 20px; border-left: 4px solid #f59e0b;">
+                                        <i class="fas fa-exclamation-triangle" style="color: #f59e0b; margin-right: 8px;"></i>
+                                        <span style="color: #856404;">请先在右侧患者列表中选择患者</span>
+                                    </div>
+                                </transition>
+                                <h3 class="tcm-card-title">
+                                    <i class="fas fa-brain"></i>智能辨证分析
+                                </h3>
+                                
+                                <transition name="fade">
+                                    <div v-if="!currentPatient" class="text-center empty-state" style="padding: 24px;">
+                                        <div class="empty-state-icon"><i class="fas fa-hand-point-left"></i></div>
+                                        <p>请从右侧患者列表中选择一位患者开始辨证分析</p>
+                                    </div>
+                                </transition>
+                                
+                                <!-- 选择患者 -->
+                                <transition name="fade">
+                                    <div v-if="!currentPatient" class="mb-4">
+                                        <h5 class="mb-3" style="color: var(--tcm-primary); font-weight: 600;">选择患者：</h5>
+                                        <el-select v-model="selectedPatientId" placeholder="请选择患者" style="width: 100%;" v-on:change="onPatientSelect">
+                                            <el-option
+                                                v-for="patient in patientList"
+                                                v-bind:key="patient.patient_id"
+                                                v-bind:label="patient.name + ' (' + patient.gender + ', ' + patient.age + '岁)'"
+                                                v-bind:value="patient.patient_id"
+                                            >
+                                            </el-option>
+                                        </el-select>
+                                    </div>
+                                </transition>
+                                
+                                <transition name="slide-fade">
+                                    <div v-if="currentPatient">
+                                        <div class="diagnosis-result-card mb-4" style="border-left-color: var(--tcm-primary);">
+                                            <div class="diagnosis-section-title">
+                                                <i class="fas fa-user-md"></i>患者概要
+                                            </div>
+                                            <div class="row g-3">
+                                                <div class="col-md-4">
+                                                    <div style="background: #f8faf9; border-radius: 8px; padding: 10px; text-align: center;">
+                                                        <small class="text-muted d-block">姓名</small>
+                                                        <span style="font-weight: 600;" v-text="currentPatient.name"></span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div style="background: #f8faf9; border-radius: 8px; padding: 10px; text-align: center;">
+                                                        <small class="text-muted d-block">性别/年龄</small>
+                                                        <span style="font-weight: 600;"><span v-text="currentPatient.gender"></span> / <span v-text="currentPatient.age"></span>岁</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div style="background: #f8faf9; border-radius: 8px; padding: 10px; text-align: center;">
+                                                        <small class="text-muted d-block">主诉</small>
+                                                        <span style="font-weight: 600;" v-if="currentPatient.chiefComplaint" v-text="currentPatient.chiefComplaint"></span>
+                                                        <span v-else class="text-muted">未填写</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="text-center mb-4">
+                                            <el-button 
+                                                type="primary" 
+                                                size="large" 
+                                                v-on:click="startDiagnosisAnalysis"
+                                                v-bind:loading="diagnosisLoading"
+                                                style="padding: 15px 48px; font-size: 16px; border-radius: 12px !important;"
+                                            >
+                                                <i class="fas fa-play-circle me-2"></i>
+                                                <span v-if="diagnosisLoading">分析中...</span>
+                                                <span v-else>开始辨证分析</span>
+                                            </el-button>
+                                        </div>
+                                    </div>
+                                </transition>
+                                
+                                <!-- 分析过程展示 -->
+                                <div v-if="diagnosisLoading" class="analysis-loading">
+                                    <div class="analysis-spinner">
+                                        <div class="ring"></div>
+                                        <div class="ring"></div>
+                                        <div class="ring"></div>
+                                    </div>
+                                    <h5><i class="fas fa-spa me-2"></i>辨证分析中...</h5>
+                                    <p class="text-muted" style="font-size: 14px;">正在综合分析多模态数据，请稍候</p>
+                                    <div class="progress">
+                                        <div class="progress-bar" role="progressbar"
+                                             v-bind:style="{width: analysisProgress + '%'}"
+                                             v-bind:aria-valuenow="analysisProgress"
+                                             aria-valuemin="0" aria-valuemax="100">
+                                        </div>
+                                    </div>
+                                    <div class="analysis-steps">
+                                        <div class="analysis-step" v-bind:class="analysisProgress >= 25 ? 'done' : ''">
+                                            <span class="step-icon">
+                                                <i v-if="analysisProgress >= 25" class="fas fa-check-circle"></i>
+                                                <i v-else class="fas fa-circle-notch fa-spin"></i>
+                                            </span>
+                                            <span>症状分析与特征提取</span>
+                                        </div>
+                                        <div class="analysis-step" v-bind:class="analysisProgress >= 50 ? 'done' : ''">
+                                            <span class="step-icon">
+                                                <i v-if="analysisProgress >= 50" class="fas fa-check-circle"></i>
+                                                <i v-else-if="analysisProgress >= 25" class="fas fa-circle-notch fa-spin"></i>
+                                                <i v-else class="far fa-circle"></i>
+                                            </span>
+                                            <span>知识库规则匹配与证型筛选</span>
+                                        </div>
+                                        <div class="analysis-step" v-bind:class="analysisProgress >= 75 ? 'done' : ''">
+                                            <span class="step-icon">
+                                                <i v-if="analysisProgress >= 75" class="fas fa-check-circle"></i>
+                                                <i v-else-if="analysisProgress >= 50" class="fas fa-circle-notch fa-spin"></i>
+                                                <i v-else class="far fa-circle"></i>
+                                            </span>
+                                            <span>大模型综合辨证推理</span>
+                                        </div>
+                                        <div class="analysis-step" v-bind:class="analysisProgress >= 100 ? 'done' : ''">
+                                            <span class="step-icon">
+                                                <i v-if="analysisProgress >= 100" class="fas fa-check-circle"></i>
+                                                <i v-else-if="analysisProgress >= 75" class="fas fa-circle-notch fa-spin"></i>
+                                                <i v-else class="far fa-circle"></i>
+                                            </span>
+                                            <span>置信度评估与结果生成</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 辨证结果显示 -->
+                                <transition name="fade">
+                                    <div v-if="diagnosisResult" class="tcm-diagnosis-result">
+                                        <div class="d-flex align-items-center justify-content-between mb-3">
+                                            <h4 class="mb-0">
+                                                <i class="fas fa-clipboard-check text-success me-2"></i>
+                                                辨证结果
+                                            </h4>
+                                            <div>
+                                                <el-button size="small" v-on:click="saveDiagnosisResult" plain>
+                                                    <i class="fas fa-save me-1"></i>保存
+                                                </el-button>
+                                                <el-button size="small" v-on:click="exportDiagnosisResult" plain>
+                                                    <i class="fas fa-download me-1"></i>导出文本
+                                                </el-button>
+                                                <el-button size="small" v-on:click="exportPDF" plain v-if="diagnosisResult">
+                                                    <i class="fas fa-file-pdf me-1"></i>导出PDF
+                                                </el-button>
+                                            </div>
+                                        </div>
+                                        <div class="diagnosis-result-card">
+                                            <div style="line-height: 1.8; font-size: 15px; color: #333;"
+                                                 v-html="cleanMarkdown(diagnosisResult)">
+                                            </div>
+                                        </div>
+                                        <!-- 追问模块 -->
+                                        <div class="follow-up-section">
+                                            <h5><i class="fas fa-question-circle me-2" style="color: var(--tcm-primary);"></i>需要补充信息？</h5>
+                                            <p class="text-muted small mb-3">通过追问获取更多临床信息，可提升辨证准确性</p>
+                                            <div class="row g-3">
+                                                <div class="col-md-7">
+                                                    <el-input
+                                                        type="textarea"
+                                                        v-model="followUpQuestion"
+                                                        :rows="2"
+                                                        placeholder="例如：有汗吗？怕冷还是怕热？大便怎么样？"
+                                                    ></el-input>
+                                                </div>
+                                                <div class="col-md-5 d-flex align-items-end">
+                                                    <el-button type="primary" @click="addFollowUp" :loading="followUpLoading" style="width: 100%;">
+                                                        <i class="fas fa-plus-circle me-1"></i>补充信息并重新辨证
+                                                    </el-button>
+                                                </div>
+                                            </div>
+                                            <div v-if="followUpHistory.length > 0" class="mt-3">
+                                                <p class="text-muted mb-2">
+                                                    <i class="fas fa-history me-1"></i>已补充的信息：
+                                                </p>
+                                                <div class="d-flex flex-wrap gap-2">
+                                                    <el-tag
+                                                        v-for="(item, idx) in followUpHistory"
+                                                        :key="idx"
+                                                        closable
+                                                        @close="removeFollowUp(idx)"
+                                                        type="info"
+                                                        style="border-radius: 16px; padding: 4px 12px;"
+                                                    >
+                                                        <i class="fas fa-plus-circle me-1" style="font-size: 11px;"></i>{{ item }}
+                                                    </el-tag>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </transition>
+
+                                <!-- 知识库辨证依据 -->
+                                <transition name="slide-fade">
+                                    <div v-if="knowledgeBaseBaseline && knowledgeBaseBaseline.top_matches && knowledgeBaseBaseline.top_matches.length > 0" class="mt-3 kb-section">
+                                        <el-collapse v-model="kbActivePanels">
+                                            <el-collapse-item title="知识库辨证依据" name="kb">
+                                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                                    <span style="font-size:13px;color:#666;">
+                                                        基于 <strong>{{ knowledgeBaseBaseline.total_candidates }}</strong> 个候选证型
+                                                    </span>
+                                                    <span class="kb-category-tag" style="font-size:12px;padding:4px 14px;">
+                                                        规则匹配 · 按得分排序
+                                                    </span>
+                                                </div>
+                                                <div v-for="match in knowledgeBaseBaseline.top_matches" :key="match.syndrome_code" class="kb-match-item">
+                                                    <div class="kb-match-header">
+                                                        <div>
+                                                            <span class="kb-syndrome-name">{{ match.syndrome_name }}</span>
+                                                            <span class="kb-category-tag">{{ match.syndrome_category }}</span>
+                                                        </div>
+                                                        <span class="kb-score">{{ Math.round(match.score * 100) }}<small style="font-size:12px;font-weight:400;color:#999;">分</small></span>
+                                                    </div>
+                                                    <el-progress
+                                                        :percentage="Math.round(match.score * 100)"
+                                                        :color="kbScoreColor(match.score)"
+                                                        :stroke-width="8"
+                                                        :show-text="false"
+                                                    ></el-progress>
+                                                    <div class="kb-match-detail">
+                                                        <span v-if="match.matched_symptoms && match.matched_symptoms.length > 0">
+                                                            <i class="fas fa-check-circle text-success"></i>
+                                                            匹配症状：{{ match.matched_symptoms.join('、') }}
+                                                        </span>
+                                                        <span v-else>
+                                                            <i class="fas fa-minus-circle text-muted"></i>
+                                                            无直接匹配症状
+                                                        </span>
+                                                        <span v-if="match.tongue_manifestation">
+                                                            <i class="fas fa-eye"></i>
+                                                            舌象：{{ match.tongue_manifestation }}
+                                                        </span>
+                                                        <span v-if="match.pulse_manifestation">
+                                                            <i class="fas fa-hand-holding-heart"></i>
+                                                            脉象：{{ match.pulse_manifestation }}
+                                                        </span>
+                                                    </div>
+                                                    <div v-if="match.treatment_principle" class="kb-treatment">
+                                                        <i class="fas fa-prescription-bottle"></i>
+                                                        治则：{{ match.treatment_principle }}
+                                                    </div>
+                                                </div>
+                                            </el-collapse-item>
+                                        </el-collapse>
+                                    </div>
+                                </transition>
+
+                                <!-- 置信度评估 -->
+                                <transition name="slide-fade">
+                                    <div v-if="confidenceEvaluation" class="mt-3">
+                                        <el-collapse v-model="confActivePanels">
+                                            <el-collapse-item title="置信度评估" name="conf">
+                                                <div class="confidence-card">
+                                                    <div class="confidence-overall">
+                                                        <div class="big-number">{{ Math.round(confidenceEvaluation.overall_score * 100) }}</div>
+                                                        <div class="conf-label">综合置信度 / 100</div>
+                                                    </div>
+                                                    <div class="confidence-item">
+                                                        <label>
+                                                            <span class="conf-dimension-label"><i class="fas fa-robot"></i>模型置信度 <span style="font-size:11px;color:#999;font-weight:400;">（权重30%）</span></span>
+                                                            <span class="conf-value" :style="{color: dimColor(confidenceEvaluation.dimensions.model_confidence.score)}">{{ Math.round(confidenceEvaluation.dimensions.model_confidence.score * 100) }}%</span>
+                                                        </label>
+                                                        <el-progress :percentage="Math.round(confidenceEvaluation.dimensions.model_confidence.score * 100)" :color="dimColor(confidenceEvaluation.dimensions.model_confidence.score)" :stroke-width="10"></el-progress>
+                                                        <div class="conf-dimension-detail">{{ confidenceEvaluation.dimensions.model_confidence.description }}</div>
+                                                    </div>
+                                                    <div class="confidence-item">
+                                                        <label>
+                                                            <span class="conf-dimension-label"><i class="fas fa-database"></i>数据完整性 <span style="font-size:11px;color:#999;font-weight:400;">（权重25%）</span></span>
+                                                            <span class="conf-value" :style="{color: dimColor(confidenceEvaluation.dimensions.data_completeness.score)}">{{ Math.round(confidenceEvaluation.dimensions.data_completeness.score * 100) }}%</span>
+                                                        </label>
+                                                        <el-progress :percentage="Math.round(confidenceEvaluation.dimensions.data_completeness.score * 100)" :color="dimColor(confidenceEvaluation.dimensions.data_completeness.score)" :stroke-width="10"></el-progress>
+                                                        <div class="conf-dimension-detail">{{ confidenceEvaluation.dimensions.data_completeness.description }}</div>
+                                                    </div>
+                                                    <div class="confidence-item">
+                                                        <label>
+                                                            <span class="conf-dimension-label"><i class="fas fa-balance-scale"></i>跨模态一致性 <span style="font-size:11px;color:#999;font-weight:400;">（权重20%）</span></span>
+                                                            <span class="conf-value" :style="{color: dimColor(confidenceEvaluation.dimensions.cross_modal_consistency.score)}">{{ Math.round(confidenceEvaluation.dimensions.cross_modal_consistency.score * 100) }}%</span>
+                                                        </label>
+                                                        <el-progress :percentage="Math.round(confidenceEvaluation.dimensions.cross_modal_consistency.score * 100)" :color="dimColor(confidenceEvaluation.dimensions.cross_modal_consistency.score)" :stroke-width="10"></el-progress>
+                                                        <div class="conf-dimension-detail" v-if="confidenceEvaluation.dimensions.cross_modal_consistency.reason">{{ confidenceEvaluation.dimensions.cross_modal_consistency.reason }}</div>
+                                                    </div>
+                                                    <div class="confidence-item">
+                                                        <label>
+                                                            <span class="conf-dimension-label"><i class="fas fa-brain"></i>大模型自评 <span style="font-size:11px;color:#999;font-weight:400;">（权重25%）</span></span>
+                                                            <span class="conf-value" :style="{color: dimColor(confidenceEvaluation.dimensions.llm_self_assessment.score)}">{{ Math.round(confidenceEvaluation.dimensions.llm_self_assessment.score * 100) }}%</span>
+                                                        </label>
+                                                        <el-progress :percentage="Math.round(confidenceEvaluation.dimensions.llm_self_assessment.score * 100)" :color="dimColor(confidenceEvaluation.dimensions.llm_self_assessment.score)" :stroke-width="10"></el-progress>
+                                                        <div class="conf-dimension-detail" v-if="confidenceEvaluation.dimensions.llm_self_assessment.overall_assessment">{{ confidenceEvaluation.dimensions.llm_self_assessment.overall_assessment }}</div>
+                                                    </div>
+                                                </div>
+                                            </el-collapse-item>
+                                        </el-collapse>
+                                    </div>
+                                </transition>
+
+                                <!-- 历次辨证记录 -->
+                                <transition name="slide-fade">
+                                    <div v-if="currentPatient" class="mt-3 history-section">
+                                        <el-collapse v-model="historyActivePanels">
+                                            <el-collapse-item title="历次辨证记录" name="history">
+                                                <div v-if="historyLoading" class="text-center py-3">
+                                                    <i class="fas fa-spinner fa-spin me-2"></i>加载中...
+                                                </div>
+                                                <div v-else-if="diagnosisHistory.length === 0" class="text-center py-4 text-muted">
+                                                    <i class="fas fa-history fa-2x mb-2" style="opacity:0.3;"></i>
+                                                    <p>暂无历史辨证记录</p>
+                                                </div>
+                                                <div v-else>
+                                                    <div v-for="(record, idx) in diagnosisHistory" :key="record.record_id" class="kb-match-item" style="margin-bottom:12px;">
+                                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                                            <div>
+                                                                <span style="font-weight:600;font-size:14px;color:#2c3e50;">第{{ diagnosisHistory.length - idx }}次辨证</span>
+                                                                <span class="kb-category-tag" style="margin-left:8px;font-size:11px;">
+                                                                    <i class="far fa-clock me-1"></i>{{ record.visit_time || record.created_at }}
+                                                                </span>
+                                                            </div>
+                                                            <div>
+                                                                <span v-if="record.confidence_score !== null && record.confidence_score !== undefined" class="kb-score" style="font-size:14px;">
+                                                                    {{ Math.round(record.confidence_score * 100) }}<small style="font-size:11px;font-weight:400;color:#999;">分</small>
+                                                                </span>
+                                                                <span class="badge" style="background:var(--tcm-gradient-1);font-size:10px;margin-left:8px;">
+                                                                    {{ record.diagnosis_status || '已完成' }}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        <div style="font-size:13px;color:#555;line-height:1.7;max-height:80px;overflow:hidden;text-overflow:ellipsis;"
+                                                             v-text="(record.doctor_diagnosis || '（无诊断记录）').substring(0, 150) + ((record.doctor_diagnosis || '').length > 150 ? '...' : '')">
+                                                        </div>
+                                                        <div class="mt-2 text-end">
+                                                            <el-button type="text" size="mini" icon="el-icon-view"
+                                                                       v-on:click="viewHistoryDetail(record)">
+                                                                查看详情
+                                                            </el-button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </el-collapse-item>
+                                        </el-collapse>
+                                    </div>
+                                </transition>
+
+                            </div>
+                        </el-tab-pane>
+                    </el-tabs>
+                </div>
+                
+                <!-- 右侧：患者列表和快捷功能 -->
+                <div class="col-lg-4">
+                    <!-- 患者列表 -->
+                    <div class="tcm-card">
+                        <h3 class="tcm-card-title">
+                            <i class="fas fa-list"></i>近期患者
+                        </h3>
+                        
+                        <el-input
+                            v-model="patientSearch"
+                            placeholder="搜索患者..."
+                            prefix-icon="el-icon-search"
+                            clearable
+                            class="mb-3"
+                            v-on:input="searchPatients"
+                        ></el-input>
+                        
+                        <!-- 骨架屏加载 -->
+                        <div v-if="loadingPatients && filteredPatients.length === 0" class="skeleton-loader">
+                            <div class="skeleton-item">
+                                <div class="skeleton-avatar"></div>
+                                <div style="flex-grow: 1;">
+                                    <div class="skeleton-line short"></div>
+                                    <div class="skeleton-line"></div>
+                                </div>
+                            </div>
+                            <div class="skeleton-item">
+                                <div class="skeleton-avatar"></div>
+                                <div style="flex-grow: 1;">
+                                    <div class="skeleton-line short"></div>
+                                    <div class="skeleton-line"></div>
+                                </div>
+                            </div>
+                            <div class="skeleton-item">
+                                <div class="skeleton-avatar"></div>
+                                <div style="flex-grow: 1;">
+                                    <div class="skeleton-line short"></div>
+                                    <div class="skeleton-line"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <transition-group name="slide-fade" tag="div" class="patient-list">
+                            <div v-for="patient in filteredPatients" v-bind:key="patient.patient_id" 
+                                 class="patient-item d-flex align-items-center p-3 border-bottom"
+                                 v-bind:class="{'active': selectedPatientId === patient.patient_id}"
+                                 v-on:click="selectPatient(patient)">
+                                <div class="flex-shrink-0">
+                                    <div class="patient-avatar" v-bind:class="patient.gender === '男' ? 'male' : 'female'">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1 ms-3" style="min-width: 0;">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <h6 class="mb-1 text-truncate" style="max-width: 140px;">
+                                            <span v-text="patient.name"></span>
+                                            <small class="text-muted">(<span v-text="patient.gender"></span>, <span v-text="patient.age"></span>岁)</small>
+                                        </h6>
+                                        <div>
+                                            <el-button type="text" size="mini" v-on:click.stop="openEditDialog(patient)" title="编辑患者信息">
+                                                <i class="fas fa-pen" style="color: var(--tcm-secondary); font-size: 13px;"></i>
+                                            </el-button>
+                                            <el-button type="text" size="mini" v-on:click.stop="deletePatient(patient)" title="删除患者" v-if="currentUser.user_type === '系统管理员'">
+                                                <i class="fas fa-trash-alt" style="color: #e74c3c; font-size: 13px;"></i>
+                                            </el-button>
+                                        </div>
+                                    </div>
+                                    <p class="mb-1 text-muted small text-truncate" v-if="patient.chiefComplaint" v-text="patient.chiefComplaint"></p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small class="text-muted">
+                                            <i class="far fa-calendar-alt me-1"></i>
+                                            <span v-text="formatDate(patient.created_at)"></span>
+                                        </small>
+                                        <span class="badge" style="background: var(--tcm-gradient-1); font-weight: 500; font-size: 11px; padding: 3px 10px; border-radius: 12px; color: white;">
+                                            <i class="fas fa-check-circle me-1" style="font-size: 9px;"></i>已登记
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-if="filteredPatients.length === 0 && !loadingPatients" key="empty" class="empty-state">
+                                <div class="empty-state-icon"><i class="fas fa-users-slash"></i></div>
+                                <p>暂无患者数据</p>
+                                <el-button size="small" type="primary" v-on:click="activeTab = 'new'">
+                                    <i class="fas fa-plus me-1"></i>登记新患者
+                                </el-button>
+                            </div>
+                        </transition-group>
+                        
+                        <div class="text-center mt-3">
+                            <el-button type="text" v-on:click="loadMorePatients" v-bind:loading="loadingPatients">
+                                <span v-if="loadingPatients">加载中...</span>
+                                <span v-else>查看更多患者</span> <i class="el-icon-arrow-right"></i>
+                            </el-button>
+                        </div>
+                    </div>
+                    
+                    <!-- 快捷操作 -->
+                    <div class="tcm-card">
+                        <h3 class="tcm-card-title">
+                            <i class="fas fa-bolt"></i>快捷操作
+                        </h3>
+                        
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button class="btn btn-outline-primary w-100 py-3" v-on:click="activeTab = 'new'">
+                                    <i class="fas fa-user-plus fa-lg mb-2"></i><br>
+                                    新患者
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-success w-100 py-3" v-on:click="quickDiagnosis">
+                                    <i class="fas fa-bolt fa-lg mb-2"></i><br>
+                                    快速辨证
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-info w-100 py-3" v-on:click="viewStatistics">
+                                    <i class="fas fa-chart-bar fa-lg mb-2"></i><br>
+                                    数据统计
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-outline-secondary w-100 py-3" v-on:click="exportAllData">
+                                    <i class="fas fa-download fa-lg mb-2"></i><br>
+                                    数据导出
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 浮动截图按钮 -->
+        <button class="screenshot-fab" v-on:click="screenshotDialogVisible = true" title="论文截图模式">
+            <i class="fas fa-camera"></i>
+        </button>
+
+        <!-- 截图模式对话框 -->
+        <el-dialog title="📷 论文截图模式" :visible.sync="screenshotDialogVisible" width="620px" :close-on-click-modal="false" top="5vh">
+            <p style="color: #666; font-size: 13px; margin-bottom: 16px; padding: 10px 14px; background: #f0f7ff; border-radius: 8px; border-left: 3px solid #409EFF;">
+                <i class="fas fa-info-circle me-1"></i>
+                点击模块右侧「截图」按钮，生成白底高清 PNG（300 DPI），可直接用于论文插图。
+                建议先准备好对应模块的数据再截图。
+            </p>
+            <div v-for="m in screenshotModules" v-bind:key="m.id" class="screenshot-module-item">
+                <div class="smi-icon" v-bind:style="{ background: m.color + '20', color: m.color }">
+                    <i v-bind:class="'fas ' + m.icon"></i>
+                </div>
+                <div class="smi-info">
+                    <div class="smi-name" v-text="m.name"></div>
+                    <div class="smi-desc" v-text="m.desc"></div>
+                </div>
+                <span class="smi-status" v-bind:class="getModuleStatus(m) ? 'available' : 'unavailable'">
+                    <span v-if="getModuleStatus(m)">可截图</span>
+                    <span v-else>无数据</span>
+                </span>
+                <el-button size="small" type="primary" plain
+                    v-bind:disabled="!getModuleStatus(m) || screenshotCapturing"
+                    v-on:click="captureScreenshot(m)">
+                    <i class="fas fa-download me-1"></i>截图
+                </el-button>
+            </div>
+            <div class="screenshot-batch-bar">
+                <button class="btn-batch" v-on:click="captureAllAvailable"
+                    v-bind:disabled="screenshotCapturing">
+                    <i class="fas fa-layer-group me-2"></i>
+                    <span v-if="screenshotCapturing">截图中...</span>
+                    <span v-else>批量截图（有数据的）</span>
+                </button>
+                <button class="btn-all" v-on:click="screenshotCapturing = false; screenshotDialogVisible = false"
+                    v-if="screenshotCapturing" style="background:#fce4ec;color:#c62828;border:1px solid #ef9a9a;">
+                    <i class="fas fa-times me-2"></i>取消截图
+                </button>
+            </div>
+        </el-dialog>
+
+        <!-- 编辑患者对话框 -->
+        <el-dialog title="编辑患者信息" :visible.sync="editDialogVisible" width="500px" :close-on-click-modal="false">
+            <el-form :model="editForm" :rules="patientRules" ref="editForm" label-width="100px">
+                <el-form-item label="姓名" prop="name">
+                    <el-input v-model="editForm.name" placeholder="请输入患者姓名"></el-input>
+                </el-form-item>
+                <el-form-item label="性别" prop="gender">
+                    <el-radio-group v-model="editForm.gender">
+                        <el-radio label="男">男</el-radio>
+                        <el-radio label="女">女</el-radio>
+                    </el-radio-group>
+                </el-form-item>
+                <el-form-item label="年龄" prop="age">
+                    <el-input-number v-model="editForm.age" :min="0" :max="120" controls-position="right"></el-input-number>
+                </el-form-item>
+                <el-form-item label="电话" prop="phone">
+                    <el-input v-model="editForm.phone" placeholder="请输入联系电话"></el-input>
+                </el-form-item>
+            </el-form>
+            <span slot="footer">
+                <el-button @click="editDialogVisible = false">取消</el-button>
+                <el-button type="primary" @click="updatePatient" :loading="editLoading">保存</el-button>
+            </span>
+        </el-dialog>
+
+        <!-- 数据统计对话框 -->
+        <el-dialog title="数据统计与可视化" :visible.sync="statDialogVisible" width="800px" :close-on-click-modal="false" @opened="initCharts" @closed="destroyCharts">
+            <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+                <div style="width: 100%;">
+                    <div class="row g-2 mb-3">
+                        <div class="col-3">
+                            <div class="text-center p-2" style="background: #f0f7ff; border-radius: 8px;">
+                                <div style="font-size: 24px; font-weight: 700; color: #409EFF;" v-text="chartStats.totalPatients || 0"></div>
+                                <div style="font-size: 12px; color: #666;">总患者数</div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-center p-2" style="background: #f0fff4; border-radius: 8px;">
+                                <div style="font-size: 24px; font-weight: 700; color: #67C23A;" v-text="chartStats.totalDiagnosis || 0"></div>
+                                <div style="font-size: 12px; color: #666;">总诊断数</div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-center p-2" style="background: #fef7f0; border-radius: 8px;">
+                                <div style="font-size: 24px; font-weight: 700; color: #E6A23C;" v-text="(chartStats.successRate || '0') + '%'"></div>
+                                <div style="font-size: 12px; color: #666;">辨证成功率</div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-center p-2" style="background: #fef0f0; border-radius: 8px;">
+                                <div style="font-size: 24px; font-weight: 700; color: #F56C6C;" v-text="(chartStats.avgTime || '—')"></div>
+                                <div style="font-size: 12px; color: #666;">平均用时(s)</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 20px;">
+                        <div style="flex: 1; height: 300px; position: relative;" id="syndromePieChart">
+                            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ccc; font-size: 14px; pointer-events: none; display: none;" id="piePlaceholder">暂无证型分布数据</div>
+                        </div>
+                        <div style="flex: 1; height: 300px; position: relative;" id="trendBarChart"></div>
+                    </div>
+                </div>
+            </div>
+        </el-dialog>
+    </div>
+    {% endraw %}
+
+    <!-- Vue.js -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <!-- Element UI -->
+    <script src="https://unpkg.com/element-ui/lib/index.js"></script>
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.1.3/js/bootstrap.bundle.min.js"></script>
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- html2canvas + jsPDF (PDF导出) -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                apiBaseUrl: window.location.origin,
+                currentUser: { real_name: '医生' },
+                activeTab: 'new',
+                patientForm: {
+                    name: '',
+                    gender: '男',
+                    age: 30,
+                    phone: '',
+                    chiefComplaint: '',
+                    presentIllness: '',
+                    pastHistory: ''
+                },
+                patientRules: {
+                    name: [{ required: true, message: '请输入患者姓名', trigger: 'blur' }],
+                    gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
+                    age: [{ required: true, message: '请输入年龄', trigger: 'blur' }]
+                },
+                savingPatient: false,
+                tongueImageUrl: '',
+                tongueImageFile: null,
+                tongueImageInfo: null,
+                faceImageUrl: '',
+                tongueAnalysis: null,
+                analyzingImage: false,
+                symptomForm: { description: '' },
+                selectedSymptoms: [],
+                symptomOptions: [],
+                diagnosisLoading: false,
+                diagnosisResult: null,
+                knowledgeBaseBaseline: null,
+                confidenceEvaluation: null,
+                kbActivePanels: ['kb'],
+                confActivePanels: ['conf'],
+                historyActivePanels: [],
+                diagnosisHistory: [],
+                historyLoading: false,
+                analysisProgress: 0,
+                selectedPatientId: null,
+                currentPatient: null,
+                patientList: [],
+                patientSearch: '',
+                filteredPatients: [],
+                loadingPatients: false,
+                patientPage: 1,
+                patientPageSize: 5,
+                systemStatus: { lastUpdate: '刚刚' },
+                dbConnected: true,
+                apiConnected: true,
+                statistics: {
+                    totalPatients: 0,
+                    totalRecords: 0,
+                    successRate: '0.0',
+                    avgTime: 0
+                },
+                // 追问相关
+                followUpQuestion: '',
+                followUpHistory: [],
+                followUpLoading: false,
+                ocrIndicators: [],
+                ocrUploading: false,
+                pulseType: '',
+                pulseDescription: '',
+                // 面诊标注相关
+                faceLabel: {
+                    spirit: { eyes: '', complexion: '', overall: '' },
+                    color: { main: '', detail: '', region: '' },
+                    shape: { type: '', muscle: '', edema: false, edema_location: '' },
+                    features: {
+                        eyelid: '', nasal_color: '', nasal_acne: false,
+                        lip_color: '', lip_moisture: '',
+                        tongue_visible: false, tongue_color: '', tongue_coating: ''
+                    },
+                    skin: {
+                        texture: '', acne: false, acne_location: '',
+                        spots: false, spots_location: '', other: ''
+                    },
+                    notes: ''
+                },
+                faceLabelSaving: false,
+                faceLabelImageUrl: '',
+                faceLabelImageFile: null,
+                editDialogVisible: false,
+                editForm: { name: '', gender: '男', age: 30, phone: '' },
+                editPatientId: null,
+                editLoading: false,
+                statDialogVisible: false,
+                chartStats: {
+                    totalPatients: 0,
+                    totalDiagnosis: 0,
+                    successRate: '0',
+                    avgTime: '—',
+                    syndromeDistribution: []
+                },
+                pieChartInstance: null,
+                barChartInstance: null,
+                screenshotDialogVisible: false,
+                screenshotCapturing: false,
+                screenshotModules: [
+                    { id: 'overview', name: '系统概览', icon: 'fa-tachometer-alt', color: '#2c7c6c', desc: '顶部导航栏与统计卡片' },
+                    { id: 'patient-form', name: '患者登记表单', icon: 'fa-user-plus', color: '#409EFF', desc: '新患者信息登记界面' },
+                    { id: 'tongue-analysis', name: '舌象分析结果', icon: 'fa-tooth', color: '#E6A23C', desc: '舌诊图像识别与特征分析' },
+                    { id: 'patient-list', name: '患者列表', icon: 'fa-list', color: '#67C23A', desc: '近期患者列表与快捷操作' },
+                    { id: 'diagnosis-result', name: '辨证结果', icon: 'fa-clipboard-check', color: '#1a6b4d', desc: 'AI辨证分析结果展示' },
+                    { id: 'knowledge-base', name: '知识库辨证依据', icon: 'fa-book', color: '#9B59B6', desc: '知识库匹配与辨证依据' },
+                    { id: 'confidence-eval', name: '置信度评估', icon: 'fa-chart-line', color: '#E74C3C', desc: '多维度置信度评分' },
+                    { id: 'diagnosis-history', name: '历次辨证记录', icon: 'fa-history', color: '#F39C12', desc: '患者历次辨证历史' },
+                    { id: 'statistics', name: '数据统计', icon: 'fa-chart-pie', color: '#2c7c6c', desc: '证型分布与统计图表' }
+                ]
+            },
+            computed: {
+                systemStatusClass() {
+                    return this.dbConnected && this.apiConnected ? 'status-success' : 'status-error';
+                },
+                systemStatusText() {
+                    if (this.dbConnected && this.apiConnected) return '系统运行正常';
+                    else if (!this.dbConnected) return '数据库连接异常';
+                    else return 'API服务异常';
+                }
+            },
+            methods: {
+                cleanMarkdown(text) {
+                    if (!text) return '';
+                    let html = text
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;');
+                    html = html.replace(/\*\*(.+?)\*\*/g, '<strong style="color:#1a6b4d;">$1</strong>');
+                    html = html.replace(/__(.+?)__/g, '<strong style="color:#1a6b4d;">$1</strong>');
+                    const lines = html.split('\n');
+                    const out = [];
+                    let inP = false, inList = false, listType = '';
+                    for (let i = 0; i < lines.length; i++) {
+                        const s = lines[i].trim();
+                        if (s === '') {
+                            if (inList) { out.push(listType === 'ol' ? '</ol>' : '</ul>'); inList = false; listType = ''; }
+                            if (inP) { out.push('</p>'); inP = false; }
+                            continue;
+                        }
+                        const h = s.match(/^(#{1,4})\s+(.+)$/);
+                        if (h) {
+                            if (inList) { out.push(listType === 'ol' ? '</ol>' : '</ul>'); inList = false; listType = ''; }
+                            if (inP) { out.push('</p>'); inP = false; }
+                            const lv = h[1].length, sz = [22,20,18,16][lv-1], mg = [24,20,16,12][lv-1];
+                            out.push(`<h${lv} style="font-size:${sz}px;font-weight:700;color:#2c3e50;margin:${mg}px 0 8px 0;padding-bottom:6px;border-bottom:2px solid #c8e6d9;">${h[2]}</h${lv}>`);
+                            continue;
+                        }
+                        const ol = s.match(/^(\d+)[\.\、\s]\s*(.+)$/);
+                        if (ol) {
+                            if (!inList || listType !== 'ol') {
+                                if (inList) { out.push('</ul>'); }
+                                if (inP) { out.push('</p>'); inP = false; }
+                                out.push('<ol style="padding-left:24px;margin:8px 0;">'); inList = true; listType = 'ol';
+                            }
+                            out.push(`<li style="margin:3px 0;line-height:1.8;color:#444;">${ol[2]}</li>`);
+                            continue;
+                        }
+                        const ul = s.match(/^[-*]\s+(.+)$/);
+                        if (ul) {
+                            if (!inList || listType !== 'ul') {
+                                if (inList) { out.push('</ol>'); }
+                                if (inP) { out.push('</p>'); inP = false; }
+                                out.push('<ul style="padding-left:24px;margin:8px 0;">'); inList = true; listType = 'ul';
+                            }
+                            out.push(`<li style="margin:3px 0;line-height:1.8;color:#444;">${ul[1]}</li>`);
+                            continue;
+                        }
+                        if (inList) { out.push(listType === 'ol' ? '</ol>' : '</ul>'); inList = false; listType = ''; }
+                        if (!inP) { out.push('<p style="margin:6px 0;line-height:1.8;">'); inP = true; }
+                        else { out.push('<br>'); }
+                        out.push(lines[i]);
+                    }
+                    if (inList) out.push(listType === 'ol' ? '</ol>' : '</ul>');
+                    if (inP) out.push('</p>');
+                    return out.join('\n');
+                },
+                stripMarkdown(text) {
+                    if (!text) return '';
+                    return text
+                        .replace(/^###+\s+/gm, '')
+                        .replace(/^#\s+/gm, '')
+                        .replace(/\*\*(.+?)\*\*/g, '$1')
+                        .replace(/__(.+?)__/g, '$1')
+                        .replace(/^[-*]\s+/gm, '• ')
+                        .replace(/^(\d+)[\.\、\s]\s*/gm, '$1. ')
+                        .replace(/\n{3,}/g, '\n\n')
+                        .trim();
+                },
+                kbScoreColor(score) {
+                    if (score >= 0.7) return '#67C23A';
+                    if (score >= 0.5) return '#E6A23C';
+                    return '#909399';
+                },
+                dimColor(value) {
+                    if (value >= 0.7) return '#67C23A';
+                    if (value >= 0.5) return '#E6A23C';
+                    return '#F56C6C';
+                },
+                async apiRequest(url, method = 'GET', data = null) {
+                    const options = {
+                        method: method,
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include'
+                    };
+                    if (data && (method === 'POST' || method === 'PUT')) {
+                        options.body = JSON.stringify(data);
+                    }
+                    try {
+                        const response = await fetch(`${this.apiBaseUrl}${url}`, options);
+                        const result = await response.json();
+                        if (!result.success) {
+                            this.$message.error(result.message || '请求失败');
+                            return null;
+                        }
+                        return result;
+                    } catch (error) {
+                        console.error('API请求错误:', error);
+                        this.$message.error('网络请求失败');
+                        return null;
+                    }
+                },
+                handleUserCommand(command) {
+                    switch(command) {
+                        case 'logout':
+                            this.$confirm('确定要退出登录吗？', '提示', {
+                                confirmButtonText: '确定',
+                                cancelButtonText: '取消',
+                                type: 'warning'
+                            }).then(() => this.logout());
+                            break;
+                    }
+                },
+                async logout() {
+                    const result = await this.apiRequest('/api/auth/logout', 'POST');
+                    if (result) {
+                        this.$message.success('已退出登录');
+                        setTimeout(() => window.location.href = '/login', 1000);
+                    }
+                },
+                handleTabClick(tab) {
+                    console.log('切换到标签页:', tab.name);
+                    if (tab.name === 'diagnosis') {
+                        this.loadPatients();
+                        this.loadSymptoms();
+                    }
+                },
+                async savePatientInfo() {
+                    try {
+                        const valid = await this.$refs.patientForm.validate();
+                        if (!valid) return;
+                        this.savingPatient = true;
+                        const result = await this.apiRequest('/api/patient/create', 'POST', this.patientForm);
+                        if (result) {
+                            this.$message.success('患者信息保存成功！');
+                            this.resetPatientForm();
+                            this.loadPatients();
+                            this.loadStatistics();
+                        }
+                    } catch (error) {
+                        console.error('保存患者信息失败:', error);
+                    } finally {
+                        this.savingPatient = false;
+                    }
+                },
+                resetPatientForm() {
+                    this.$refs.patientForm.resetFields();
+                },
+                openEditDialog(patient) {
+                    this.editPatientId = patient.patient_id;
+                    this.editForm = {
+                        name: patient.name || '',
+                        gender: patient.gender || '男',
+                        age: patient.age || 30,
+                        phone: patient.phone || ''
+                    };
+                    this.editDialogVisible = true;
+                    this.$nextTick(() => {
+                        if (this.$refs.editForm) this.$refs.editForm.clearValidate();
+                    });
+                },
+                async updatePatient() {
+                    try {
+                        const valid = await this.$refs.editForm.validate();
+                        if (!valid) return;
+                        this.editLoading = true;
+                        const result = await this.apiRequest(`/api/patient/${this.editPatientId}/update`, 'PUT', this.editForm);
+                        if (result) {
+                            this.$message.success('患者信息更新成功');
+                            this.editDialogVisible = false;
+                            this.loadPatients();
+                            if (this.currentPatient && this.currentPatient.patient_id === this.editPatientId) {
+                                Object.assign(this.currentPatient, this.editForm);
+                            }
+                        }
+                    } catch (error) {
+                        console.error('更新患者信息失败:', error);
+                    } finally {
+                        this.editLoading = false;
+                    }
+                },
+                triggerTongueImageUpload() { this.$refs.tongueImageInput.click(); },
+                triggerFaceImageUpload() { this.$refs.faceImageInput.click(); },
+                async handleTongueImageUpload(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    this.tongueImageFile = file;
+                    const reader = new FileReader();
+                    reader.onload = (e) => this.tongueImageUrl = e.target.result;
+                    reader.readAsDataURL(file);
+                    
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    formData.append('type', 'tongue');
+                    try {
+                        const response = await fetch(`${this.apiBaseUrl}/api/image/upload`, {
+                            method: 'POST',
+                            body: formData,
+                            credentials: 'include'
+                        });
+                        const result = await response.json();
+                        if (result.success) {
+                            this.$message.success('舌诊图像上传成功');
+                            this.tongueImageInfo = result;
+                        } else {
+                            this.$message.error(result.message || '上传失败');
+                        }
+                    } catch (error) {
+                        console.error('上传失败:', error);
+                        this.$message.error('上传失败');
+                    }
+                },
+                handleFaceImageUpload(event) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            this.faceImageUrl = e.target.result;
+                            this.$message.success('面诊图像上传成功');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                },
+                clearTongueImage() {
+                    this.tongueImageUrl = '';
+                    this.tongueImageInfo = null;
+                    this.tongueAnalysis = null;
+                    this.$refs.tongueImageInput.value = '';
+                },
+                async analyzeTongueImage() {
+                    if (!this.tongueImageFile) {
+                        this.$message.warning('请先上传图像');
+                        return;
+                    }
+                    this.analyzingImage = true;
+                    try {
+                        const formData = new FormData();
+                        formData.append('file', this.tongueImageFile);
+                        const response = await fetch('/api/analyze_tongue', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        const data = await response.json();
+                        if (data.success) {
+                            if (data.details) {
+                                this.tongueAnalysis = data.details;
+                            }
+                            this.$message.success('舌象分析完成');
+                        } else {
+                            this.$message.error(data.error || '舌象分析失败');
+                        }
+                    } catch (error) {
+                        console.error('分析失败:', error);
+                        this.$message.error('舌象分析请求失败');
+                    } finally {
+                        this.analyzingImage = false;
+                    }
+                },
+                async loadSymptoms() {
+                    const result = await this.apiRequest('/api/diagnosis/symptoms');
+                    if (result) this.symptomOptions = result.symptoms || [];
+                },
+                saveSymptomData() {
+                    if (this.selectedSymptoms.length === 0 && !this.symptomForm.description) {
+                        this.$message.warning('请至少选择症状或输入描述');
+                        return;
+                    }
+                    this.$message.success('症状信息已保存');
+                },
+                showSymptomDialog() {
+                    this.$prompt('请输入自定义症状名称', '添加症状', {
+                        confirmButtonText: '确定',
+                        cancelButtonText: '取消',
+                        inputPattern: /.+/,
+                        inputErrorMessage: '症状名称不能为空'
+                    }).then(({ value }) => {
+                        this.symptomOptions.push({
+                            symptom_id: 'custom_' + Date.now(),
+                            symptom_name: value,
+                            symptom_category: '自定义症状'
+                        });
+                        this.$message.success('自定义症状添加成功');
+                    });
+                },
+                async loadPatients(isAppend = false) {
+                    this.loadingPatients = true;
+                    let url = `/api/patient/list?page=${this.patientPage}&page_size=${this.patientPageSize}`;
+                    if (this.patientSearch) {
+                        url = `/api/patient/list?search=${encodeURIComponent(this.patientSearch)}&page=${this.patientPage}&page_size=${this.patientPageSize}`;
+                    }
+                    const result = await this.apiRequest(url);
+                    if (result && result.patients) {
+                        if (isAppend) {
+                            this.filteredPatients = [...this.filteredPatients, ...result.patients];
+                            this.patientList = [...this.patientList, ...result.patients];
+                        } else {
+                            this.filteredPatients = result.patients;
+                            this.patientList = result.patients;
+                        }
+                        this.statistics.totalPatients = result.total || 0;
+                    }
+                    this.loadingPatients = false;
+                },
+                async searchPatients() {
+                    if (!this.patientSearch) {
+                        this.patientPage = 1;
+                        await this.loadPatients(false);
+                        return;
+                    }
+                    this.patientPage = 1;
+                    this.loadingPatients = true;
+                    const url = `/api/patient/list?search=${encodeURIComponent(this.patientSearch)}&page=1&page_size=${this.patientPageSize}`;
+                    const result = await this.apiRequest(url);
+                    if (result) {
+                        this.filteredPatients = result.patients || [];
+                        this.patientList = result.patients || [];
+                        this.statistics.totalPatients = result.total || 0;
+                    }
+                    this.loadingPatients = false;
+                },
+                selectPatient(patient) {
+                    this.selectedPatientId = patient.patient_id;
+                    this.currentPatient = patient;
+                    this.activeTab = 'diagnosis';
+                    this.$message.info('已选择患者：' + patient.name);
+                    this.resetPatientRelatedData();
+                    this.$nextTick(() => this.loadDiagnosisHistory());
+                },
+                resetPatientRelatedData() {
+                    this.followUpHistory = [];
+                    this.followUpQuestion = '';
+                    this.tongueImageUrl = '';
+                    this.tongueImageFile = null;
+                    this.tongueImageInfo = null;
+                    this.tongueAnalysis = null;
+                    this.patientForm.chiefComplaint = this.currentPatient && this.currentPatient.chiefComplaint ? this.currentPatient.chiefComplaint : '';
+                    this.selectedSymptoms = [];
+                    this.symptomForm.description = '';
+                    if (this.resetFaceDiagnosis) this.resetFaceDiagnosis();
+                    this.diagnosisResult = null;
+                    this.knowledgeBaseBaseline = null;
+                    this.confidenceEvaluation = null;
+                },
+                onPatientSelect(patientId) {
+                    const patient = this.patientList.find(p => p.patient_id === patientId);
+                    if (patient) this.selectPatient(patient);
+                },
+                loadMorePatients() {
+                    if (this.filteredPatients.length < this.statistics.totalPatients) {
+                        this.patientPage++;
+                        this.loadPatients(true);
+                    } else {
+                        this.$message.info('已加载全部患者');
+                    }
+                },
+                async addFollowUp() {
+                    if (!this.followUpQuestion.trim()) {
+                        this.$message.warning('请输入需要补充的信息');
+                        return;
+                    }
+                    this.followUpHistory.push(this.followUpQuestion.trim());
+                    this.followUpQuestion = '';
+                    await this.rediagnoseWithFollowUp();
+                },
+                removeFollowUp(index) {
+                    this.followUpHistory.splice(index, 1);
+                    this.rediagnoseWithFollowUp();
+                },
+                async rediagnoseWithFollowUp() {
+                    let symptoms = '';
+                    if (this.patientForm.chiefComplaint) symptoms += this.patientForm.chiefComplaint;
+                    if (this.selectedSymptoms.length > 0) {
+                        const symptomNames = this.symptomOptions
+                            .filter(s => this.selectedSymptoms.includes(s.symptom_id))
+                            .map(s => s.symptom_name);
+                        if (symptomNames.length > 0) symptoms += ' ' + symptomNames.join('、');
+                    }
+                    if (this.symptomForm.description) symptoms += ' ' + this.symptomForm.description;
+                    if (this.followUpHistory.length > 0) {
+                        symptoms += '。补充信息：' + this.followUpHistory.join('；');
+                    }
+                    
+                    let tongueResult = '';
+                    if (this.tongueImageFile) {
+                        const formData = new FormData();
+                        formData.append('file', this.tongueImageFile);
+                        try {
+                            const tongueRes = await fetch('/api/analyze_tongue', {
+                                method: 'POST',
+                                body: formData
+                            });
+                            const tongueData = await tongueRes.json();
+                            if (tongueData.success) {
+                                let desc = tongueData.result || '';
+                                if (tongueData.details && tongueData.details.advanced && tongueData.details.advanced.length > 0) {
+                                    desc += `（更多特征：${tongueData.details.advanced.join('、')}）`;
+                                }
+                                tongueResult = desc;
+                                if (tongueData.details) {
+                                    this.tongueAnalysis = tongueData.details;
+                                }
+                            }
+                        } catch (err) {
+                            console.warn('舌象分析失败', err);
+                        }
+                    }
+                    
+                    let age = this.patientForm.age || null;
+                    let labResultsText = '';
+                    for (let item of this.ocrIndicators) {
+                        labResultsText += `${item.name}：${item.value} ${item.unit || ''}`;
+                        if (item.reference) labResultsText += `（参考范围：${item.reference}）`;
+                        labResultsText += '；';
+                    }
+                    let faceDiagnosis = {};
+                    if (this.faceLabel.spirit.eyes) faceDiagnosis.spirit_eyes = this.faceLabel.spirit.eyes;
+                    if (this.faceLabel.spirit.complexion) faceDiagnosis.spirit_complexion = this.faceLabel.spirit.complexion;
+                    if (this.faceLabel.color.main) faceDiagnosis.face_color = this.faceLabel.color.main;
+                    if (this.faceLabel.color.detail) faceDiagnosis.face_color_detail = this.faceLabel.color.detail;
+                    if (this.faceLabel.shape.type) faceDiagnosis.face_shape = this.faceLabel.shape.type;
+                    if (this.faceLabel.features.eyelid) faceDiagnosis.eyelid_status = this.faceLabel.features.eyelid;
+                    if (this.faceLabel.features.lip_color) faceDiagnosis.lip_color = this.faceLabel.features.lip_color;
+                    if (this.faceLabel.skin.texture) faceDiagnosis.skin_texture = this.faceLabel.skin.texture;
+                    
+                    this.followUpLoading = true;
+                    try {
+                        const response = await fetch('/api/diagnose', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                symptoms: symptoms,
+                                tongue: tongueResult,
+                                tongue_details: this.tongueAnalysis,
+                                age: age,
+                                face_diagnosis: faceDiagnosis,
+                                pulse_type: this.pulseType,
+                                pulse_description: this.pulseDescription,
+                                lab_results: labResultsText
+                            })
+                        });
+                        const result = await response.json();
+                        if (result.success) {
+                            this.$set(this, 'diagnosisResult', result.result);
+                            this.knowledgeBaseBaseline = result.knowledge_base_baseline || null;
+                            this.confidenceEvaluation = result.confidence || null;
+                            this.$message.success('已根据补充信息重新辨证');
+                        } else {
+                            this.$message.error(result.error || '辨证失败');
+                        }
+                    } catch (error) {
+                        console.error('重新辨证失败:', error);
+                        this.$message.error('网络请求失败');
+                    } finally {
+                        this.followUpLoading = false;
+                    }
+                },
+                async startDiagnosisAnalysis() {
+                    this.followUpHistory = [];
+                    this.followUpQuestion = '';
+                    if (!this.currentPatient) {
+                        this.$message.warning('请先选择患者');
+                        return;
+                    }
+                    let symptoms = '';
+                    if (this.patientForm.chiefComplaint) symptoms += this.patientForm.chiefComplaint;
+                    if (this.selectedSymptoms.length > 0) {
+                        const symptomNames = this.symptomOptions
+                            .filter(s => this.selectedSymptoms.includes(s.symptom_id))
+                            .map(s => s.symptom_name);
+                        if (symptomNames.length > 0) symptoms += ' ' + symptomNames.join('、');
+                    }
+                    if (this.symptomForm.description) symptoms += ' ' + this.symptomForm.description;
+                    if (!symptoms.trim()) {
+                        this.$message.warning('请填写症状描述');
+                        return;
+                    }
+                    this.diagnosisLoading = true;
+                    this.analysisProgress = 0;
+                    this.diagnosisResult = null;
+                    const timer = setInterval(() => {
+                        this.analysisProgress += Math.random() * 15;
+                        if (this.analysisProgress > 100) this.analysisProgress = 100;
+                    }, 300);
+                    try {
+                        let tongueResult = '';
+                        if (this.tongueImageFile) {
+                            const formData = new FormData();
+                            formData.append('file', this.tongueImageFile);
+                            try {
+                                const tongueRes = await fetch('/api/analyze_tongue', {
+                                    method: 'POST',
+                                    body: formData
+                                });
+                                const tongueData = await tongueRes.json();
+                                if (tongueData.success) {
+                                    let desc = tongueData.result || '';
+                                    if (tongueData.details && tongueData.details.advanced && tongueData.details.advanced.length > 0) {
+                                        desc += `（更多特征：${tongueData.details.advanced.join('、')}）`;
+                                    }
+                                    tongueResult = desc;
+                                    if (tongueData.details) {
+                                        this.tongueAnalysis = tongueData.details;
+                                    }
+                                } else {
+                                    this.$message.warning('舌象分析失败，将仅根据症状辨证');
+                                }
+                            } catch (err) {
+                                console.warn('舌象分析请求失败', err);
+                            }
+                        }
+                        let age = this.patientForm.age || null;
+                        let faceDiagnosis = {};
+                        if (this.faceLabel.spirit.eyes) faceDiagnosis.spirit_eyes = this.faceLabel.spirit.eyes;
+                        if (this.faceLabel.spirit.complexion) faceDiagnosis.spirit_complexion = this.faceLabel.spirit.complexion;
+                        if (this.faceLabel.color.main) faceDiagnosis.face_color = this.faceLabel.color.main;
+                        if (this.faceLabel.color.detail) faceDiagnosis.face_color_detail = this.faceLabel.color.detail;
+                        if (this.faceLabel.shape.type) faceDiagnosis.face_shape = this.faceLabel.shape.type;
+                        if (this.faceLabel.features.eyelid) faceDiagnosis.eyelid_status = this.faceLabel.features.eyelid;
+                        if (this.faceLabel.features.lip_color) faceDiagnosis.lip_color = this.faceLabel.features.lip_color;
+                        if (this.faceLabel.skin.texture) faceDiagnosis.skin_texture = this.faceLabel.skin.texture;
+                        let labResultsText = '';
+                        for (let item of this.ocrIndicators) {
+                            labResultsText += `${item.name}：${item.value} ${item.unit || ''}`;
+                            if (item.reference) labResultsText += `（参考范围：${item.reference}）`;
+                            labResultsText += '；';
+                        }
+                        const response = await fetch('/api/diagnose', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                symptoms: symptoms,
+                                tongue: tongueResult,
+                                tongue_details: this.tongueAnalysis,
+                                age: age,
+                                face_diagnosis: faceDiagnosis,
+                                pulse_type: this.pulseType,
+                                pulse_description: this.pulseDescription,
+                                lab_results: labResultsText
+                            })
+                        });
+                        const result = await response.json();
+                        clearInterval(timer);
+                        this.analysisProgress = 100;
+                        if (result.success) {
+                            this.$set(this, 'diagnosisResult', result.result);
+                            this.knowledgeBaseBaseline = result.knowledge_base_baseline || null;
+                            this.confidenceEvaluation = result.confidence || null;
+                            this.$message.success('辨证成功');
+                        } else {
+                            this.$message.error(result.error || '辨证失败');
+                        }
+                    } catch (error) {
+                        console.error('辨证分析失败:', error);
+                        this.$message.error('网络请求失败');
+                    } finally {
+                        this.diagnosisLoading = false;
+                    }
+                },
+                async saveDiagnosisResult() {
+                    if (!this.currentPatient) {
+                        this.$message.warning('请先选择患者');
+                        return;
+                    }
+                    if (!this.diagnosisResult) {
+                        this.$message.warning('暂无辨证结果可保存');
+                        return;
+                    }
+                    let symptoms = '';
+                    if (this.patientForm.chiefComplaint) symptoms += this.patientForm.chiefComplaint;
+                    if (this.selectedSymptoms.length > 0) {
+                        const names = this.symptomOptions.filter(s => this.selectedSymptoms.includes(s.symptom_id)).map(s => s.symptom_name);
+                        if (names.length > 0) symptoms += ' ' + names.join('、');
+                    }
+                    if (this.symptomForm.description) symptoms += ' ' + this.symptomForm.description;
+                    if (this.followUpHistory.length > 0) symptoms += '。补充信息：' + this.followUpHistory.join('；');
+                    const payload = {
+                        patient_id: this.currentPatient.patient_id,
+                        diagnosis_result: this.stripMarkdown(this.diagnosisResult),
+                        confidence: this.confidenceEvaluation,
+                        symptoms: symptoms,
+                        tongue_description: this.tongueAnalysis ? JSON.stringify(this.tongueAnalysis) : '',
+                        pulse_description: this.pulseDescription || '',
+                        other_symptoms: ''
+                    };
+                    const result = await this.apiRequest('/api/diagnosis/save', 'POST', payload);
+                    if (result) {
+                        this.$message.success('辨证结果已保存到病历');
+                        if (typeof this.loadDiagnosisHistory === 'function') this.loadDiagnosisHistory();
+                    }
+                },
+                exportDiagnosisResult() {
+                    if (!this.diagnosisResult) { this.$message.warning('暂无辨证结果可导出'); return; }
+                    const content = this.stripMarkdown(this.diagnosisResult);
+                    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    const now = new Date();
+                    const ts = now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate()+'_'+now.getHours()+'-'+now.getMinutes();
+                    const patientName = this.currentPatient ? this.currentPatient.name : 'unknown';
+                    a.download = `辨证报告_${patientName}_${ts}.txt`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    this.$message.success('辨证结果已导出');
+                },
+                quickDiagnosis() {
+                    this.activeTab = 'diagnosis';
+                    this.$nextTick(() => {
+                        if (!this.currentPatient) this.$message.warning('请先选择患者');
+                    });
+                },
+                async viewStatistics() {
+                    const result = await this.apiRequest('/api/diagnosis/statistics');
+                    if (result && result.statistics) {
+                        const s = result.statistics;
+                        this.chartStats = {
+                            totalPatients: s.total_patients || 0,
+                            totalDiagnosis: s.total_diagnosis || 0,
+                            successRate: s.success_rate || '0',
+                            avgTime: s.avg_time || '—',
+                            syndromeDistribution: s.syndrome_distribution || []
+                        };
+                        this.statDialogVisible = true;
+                    } else {
+                        this.$message.warning('获取统计数据失败');
+                    }
+                },
+                async deletePatient(patient) {
+                    try {
+                        await this.$confirm(`确定要删除患者「${patient.name}」吗？此操作不可恢复。`, '确认删除', {
+                            confirmButtonText: '确定删除',
+                            cancelButtonText: '取消',
+                            type: 'warning'
+                        });
+                        const result = await this.apiRequest(`/api/patient/${patient.patient_id}/delete`, 'DELETE');
+                        if (result && result.success) {
+                            this.$message.success(result.message);
+                            this.loadPatients();
+                            this.loadStatistics();
+                        } else {
+                            this.$message.error(result.message || '删除失败');
+                        }
+                    } catch (e) {
+                        if (e !== 'cancel') {
+                            this.$message.error('删除失败: ' + (e.message || '未知错误'));
+                        }
+                    }
+                },
+                initCharts() {
+                    setTimeout(() => {
+                        const pieDom = document.getElementById('syndromePieChart');
+                        const barDom = document.getElementById('trendBarChart');
+                        if (!pieDom || !barDom) return;
+
+                        if (this.pieChartInstance) { this.pieChartInstance.dispose(); this.pieChartInstance = null; }
+                        if (this.barChartInstance) { this.barChartInstance.dispose(); this.barChartInstance = null; }
+
+                        const dist = this.chartStats.syndromeDistribution || [];
+                        const placeholder = document.getElementById('piePlaceholder');
+
+                        if (dist.length === 0) {
+                            if (placeholder) placeholder.style.display = 'block';
+                            return;
+                        }
+                        if (placeholder) placeholder.style.display = 'none';
+
+                        const names = dist.map(d => d.syndrome_name);
+                        const counts = dist.map(d => d.count);
+
+                        this.pieChartInstance = echarts.init(pieDom);
+                        this.pieChartInstance.setOption({
+                            title: { text: '证型分布 Top 5', left: 'center', textStyle: { fontSize: 14 } },
+                            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                            series: [{
+                                type: 'pie',
+                                radius: ['40%', '70%'],
+                                center: ['50%', '55%'],
+                                data: dist.map(d => ({ name: d.syndrome_name, value: d.count })),
+                                label: { formatter: '{b}\n{d}%', fontSize: 11 },
+                                itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 }
+                            }]
+                        });
+
+                        this.barChartInstance = echarts.init(barDom);
+                        this.barChartInstance.setOption({
+                            title: { text: '证型频次统计', left: 'center', textStyle: { fontSize: 14 } },
+                            tooltip: { trigger: 'axis' },
+                            grid: { left: '12%', right: '8%', bottom: '15%' },
+                            xAxis: {
+                                type: 'category',
+                                data: names,
+                                axisLabel: { rotate: 20, fontSize: 11 }
+                            },
+                            yAxis: { type: 'value', minInterval: 1 },
+                            series: [{
+                                type: 'bar',
+                                data: counts,
+                                barWidth: '50%',
+                                itemStyle: {
+                                    borderRadius: [4, 4, 0, 0],
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: '#409EFF' },
+                                        { offset: 1, color: '#79bbff' }
+                                    ])
+                                }
+                            }]
+                        });
+                    }, 300);
+                },
+                destroyCharts() {
+                    if (this.pieChartInstance) { this.pieChartInstance.dispose(); this.pieChartInstance = null; }
+                    if (this.barChartInstance) { this.barChartInstance.dispose(); this.barChartInstance = null; }
+                },
+                getModuleStatus(m) {
+                    if (m.id === 'patient-form') return true;
+                    if (m.id === 'overview') return true;
+                    if (m.id === 'tongue-analysis') return !!(this.tongueAnalysis || document.querySelector('.el-tab-pane[name="data"] .diagnosis-result-card'));
+                    if (m.id === 'diagnosis-result') return !!(this.diagnosisResult || document.querySelector('.tcm-diagnosis-result .diagnosis-result-card'));
+                    if (m.id === 'knowledge-base') return !!(this.knowledgeBaseBaseline || document.querySelector('.kb-section'));
+                    if (m.id === 'confidence-eval') return !!(this.confidenceEvaluation || document.querySelector('.confidence-card'));
+                    if (m.id === 'diagnosis-history') return !!((this.diagnosisHistory && this.diagnosisHistory.length > 0) || document.querySelector('.history-section'));
+                    if (m.id === 'statistics') return !!(this.statistics && this.statistics.totalRecords > 0);
+                    if (m.id === 'patient-list') return !!(this.patientList && this.patientList.length > 0);
+                    return false;
+                },
+                async captureScreenshot(m) {
+                    if (this.screenshotCapturing) return;
+                    this.screenshotCapturing = true;
+                    try {
+                        if (m.id === 'statistics') {
+                            this.statDialogVisible = true;
+                            await this.$nextTick();
+                            await new Promise(function(r) { setTimeout(r, 1200); });
+                            var wrappers = document.querySelectorAll('.el-dialog__wrapper');
+                            var dw = null;
+                            for (var i = 0; i < wrappers.length; i++) {
+                                if (wrappers[i].offsetParent !== null || (wrappers[i].style && wrappers[i].style.display !== 'none')) {
+                                    dw = wrappers[i]; break;
+                                }
+                            }
+                            if (!dw) { this.$message.warning('统计对话框未打开'); return; }
+                            var canvas = await html2canvas(dw, {
+                                scale: 2.5, backgroundColor: '#ffffff',
+                                useCORS: true, logging: false
+                            });
+                            this.statDialogVisible = false;
+                            var link = document.createElement('a');
+                            var ts = new Date().toISOString().slice(0, 10);
+                            link.download = m.name + '_' + ts + '.png';
+                            link.href = canvas.toDataURL('image/png');
+                            link.click();
+                            this.$message.success('✓ ' + m.name + ' 截图已下载');
+                            return;
+                        }
+                        var container;
+                        if (m.id === 'overview') {
+                            container = document.createElement('div');
+                            var header = document.querySelector('.tcm-header');
+                            var stats = document.querySelector('.tcm-container > .row.mb-4');
+                            if (header) container.appendChild(header.cloneNode(true));
+                            if (stats) container.appendChild(stats.cloneNode(true));
+                        } else {
+                            var tabMap = {
+                                'patient-form': 'new',
+                                'tongue-analysis': 'data',
+                                'diagnosis-result': 'diagnosis',
+                                'knowledge-base': 'diagnosis',
+                                'confidence-eval': 'diagnosis',
+                                'diagnosis-history': 'diagnosis'
+                            };
+                            if (tabMap[m.id] && this.activeTab !== tabMap[m.id]) {
+                                this.activeTab = tabMap[m.id];
+                                await new Promise(function(r) { setTimeout(r, 600); });
+                            }
+                            var selectors = {
+                                'patient-form': '.el-tab-pane[name="new"] .tcm-card',
+                                'tongue-analysis': '.el-tab-pane[name="data"] .diagnosis-result-card',
+                                'patient-list': '.col-lg-4 .tcm-card:first-child',
+                                'diagnosis-result': '.tcm-diagnosis-result .diagnosis-result-card',
+                                'knowledge-base': '.kb-section',
+                                'confidence-eval': '.confidence-card',
+                                'diagnosis-history': '.history-section'
+                            };
+                            var el = document.querySelector(selectors[m.id]);
+                            if (!el) { this.$message.warning('该模块暂无数据，请先准备数据'); return; }
+                            container = el.cloneNode(true);
+                        }
+                        if (!container) { this.$message.warning('无法获取模块内容'); return; }
+                        var wrapper = document.createElement('div');
+                        wrapper.style.cssText = 'position:fixed;top:0;left:-9999px;z-index:10000;background:#fff;padding:32px 36px;border-radius:0;font-family:"Microsoft YaHei","PingFang SC",sans-serif;';
+                        var title = document.createElement('div');
+                        title.style.cssText = 'font-size:20px;font-weight:700;color:#2c3e50;margin-bottom:18px;padding-bottom:12px;border-bottom:3px solid #2c7c6c;display:flex;align-items:center;gap:10px;';
+                        title.innerHTML = '<span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:' + m.color + '20;color:' + m.color + ';font-size:16px;"><i class="fas ' + m.icon + '"></i></span> ' + m.name;
+                        wrapper.appendChild(title);
+                        wrapper.appendChild(container);
+                        document.body.appendChild(wrapper);
+                        await new Promise(function(r) { setTimeout(r, 400); });
+                        var canvas = await html2canvas(wrapper, {
+                            scale: 2.5, backgroundColor: '#ffffff',
+                            useCORS: true, logging: false
+                        });
+                        document.body.removeChild(wrapper);
+                        var link = document.createElement('a');
+                        var ts = new Date().toISOString().slice(0, 10);
+                        link.download = m.name + '_' + ts + '.png';
+                        link.href = canvas.toDataURL('image/png');
+                        link.click();
+                        this.$message.success('✓ ' + m.name + ' 截图已下载');
+                    } catch (e) {
+                        this.$message.error('截图失败: ' + (e.message || '未知错误'));
+                    } finally {
+                        this.screenshotCapturing = false;
+                    }
+                },
+                async captureAllAvailable() {
+                    var available = [];
+                    for (var i = 0; i < this.screenshotModules.length; i++) {
+                        if (this.getModuleStatus(this.screenshotModules[i])) {
+                            available.push(this.screenshotModules[i]);
+                        }
+                    }
+                    if (available.length === 0) { this.$message.warning('没有可截图的数据模块'); return; }
+                    this.$message.info('开始批量截图 ' + available.length + ' 个模块...');
+                    for (var i = 0; i < available.length; i++) {
+                        await this.captureScreenshot(available[i]);
+                        await new Promise(function(r) { setTimeout(r, 600); });
+                    }
+                    this.$message.success('已完成 ' + available.length + ' 个模块截图！');
+                },
+                async exportPDF() {
+                    if (!this.diagnosisResult) { this.$message.warning('暂无辨证结果可导出'); return; }
+                    try {
+                        this.$message.info('正在生成PDF...');
+                        const patientName = this.currentPatient ? this.currentPatient.name : '未知患者';
+                        const content = document.querySelector('.tcm-diagnosis-result .diagnosis-result-card');
+                        if (!content) { this.$message.error('无法获取辨证内容'); return; }
+                        await new Promise(r => setTimeout(r, 500));
+                        const canvas = await html2canvas(content, {
+                            scale: 2,
+                            backgroundColor: '#ffffff',
+                            useCORS: true
+                        });
+                        const imgData = canvas.toDataURL('image/png');
+                        const { jsPDF } = window.jspdf;
+                        const pdf = new jsPDF('p', 'mm', 'a4');
+                        const pdfWidth = pdf.internal.pageSize.getWidth();
+                        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                        let heightLeft = pdfHeight;
+                        let position = 0;
+                        const pageHeight = pdf.internal.pageSize.getHeight();
+                        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+                        heightLeft -= pageHeight;
+                        while (heightLeft > 0) {
+                            position = heightLeft - pdfHeight;
+                            pdf.addPage();
+                            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+                            heightLeft -= pageHeight;
+                        }
+                        const ts = new Date().toISOString().slice(0, 10);
+                        pdf.save(`辨证报告_${patientName}_${ts}.pdf`);
+                        this.$message.success('PDF已导出');
+                    } catch (e) {
+                        this.$message.error('PDF导出失败: ' + (e.message || '未知错误'));
+                    }
+                },
+                async exportAllData() {
+                    const result = await this.apiRequest('/api/patient/list?page_size=1000');
+                    if (!result || !result.patients || result.patients.length === 0) {
+                        this.$message.warning('暂无数据可导出');
+                        return;
+                    }
+                    const headers = '患者编号,姓名,性别,年龄,电话,创建时间\n';
+                    const rows = result.patients.map(p =>
+                        `${p.patient_code || ''},${p.name || ''},${p.gender || ''},${p.age || ''},${p.phone || ''},${p.created_at || ''}`
+                    ).join('\n');
+                    const csv = '\uFEFF' + headers + rows;
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    const now = new Date();
+                    const ts = now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate();
+                    a.download = `患者数据_${ts}.csv`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    this.$message.success('全部患者数据已导出为CSV');
+                },
+                async loadDiagnosisHistory() {
+                    if (!this.currentPatient) return;
+                    this.historyLoading = true;
+                    const result = await this.apiRequest(`/api/diagnosis/history/${this.currentPatient.patient_id}`);
+                    if (result) {
+                        this.diagnosisHistory = result.history || [];
+                    }
+                    this.historyLoading = false;
+                },
+                viewHistoryDetail(record) {
+                    this.$alert(
+                        `<div style="max-height:60vh;overflow-y:auto;line-height:1.8;font-size:14px;color:#333;padding:10px 0;">${this.cleanMarkdown(record.doctor_diagnosis || '（无详细记录）')}</div>`,
+                        `辨证详情 - ${record.visit_time || record.created_at || ''}`,
+                        {
+                            dangerouslyUseHTMLString: true,
+                            customClass: 'history-detail-dialog',
+                            confirmButtonText: '关闭',
+                            width: '700px'
+                        }
+                    );
+                },
+                async checkSystemStatus() {
+                    try {
+                        const response = await fetch(`${this.apiBaseUrl}/api/auth/current_user`, { credentials: 'include' });
+                        this.apiConnected = response.ok;
+                        const patientResult = await this.apiRequest('/api/patient/list?page_size=1');
+                        this.dbConnected = patientResult !== null;
+                        this.systemStatus.lastUpdate = new Date().toLocaleTimeString();
+                    } catch (error) {
+                        this.apiConnected = false;
+                        this.dbConnected = false;
+                    }
+                },
+                async loadStatistics() {
+                    const result = await this.apiRequest('/api/statistics/overview');
+                    if (result && result.statistics) {
+                        const s = result.statistics;
+                        this.statistics = {
+                            totalPatients: s.total_patients || 0,
+                            totalRecords: s.total_diagnosis || 0,
+                            successRate: s.success_rate || '0.0',
+                            avgTime: s.avg_time || 0,
+                            todayPatients: s.today_patients || 0,
+                            recentDiagnoses: s.recent_diagnoses || 0
+                        };
+                    }
+                },
+                formatDate(dateString) {
+                    if (!dateString) return '';
+                    const date = new Date(dateString);
+                    return date.toLocaleDateString();
+                },
+                triggerFaceLabelUpload() {
+                    this.$refs.faceLabelInput.click();
+                },
+                handleFaceLabelUpload(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    this.faceLabelImageFile = file;
+                    const reader = new FileReader();
+                    reader.onload = (e) => this.faceLabelImageUrl = e.target.result;
+                    reader.readAsDataURL(file);
+                },
+                async saveFaceDiagnosis() {
+                    if (!this.faceLabelImageFile) {
+                        this.$message.warning('请先上传面诊图片');
+                        return;
+                    }
+                    const formData = new FormData();
+                    formData.append('file', this.faceLabelImageFile);
+                    formData.append('spirit_eyes', this.faceLabel.spirit.eyes);
+                    formData.append('spirit_complexion', this.faceLabel.spirit.complexion);
+                    formData.append('spirit_overall', this.faceLabel.spirit.overall);
+                    formData.append('face_color', this.faceLabel.color.main);
+                    formData.append('face_color_detail', this.faceLabel.color.detail);
+                    formData.append('face_color_region', this.faceLabel.color.region);
+                    formData.append('face_shape', this.faceLabel.shape.type);
+                    formData.append('face_muscle', this.faceLabel.shape.muscle);
+                    formData.append('face_edema', this.faceLabel.shape.edema);
+                    formData.append('face_edema_location', this.faceLabel.shape.edema_location);
+                    formData.append('eyelid_status', this.faceLabel.features.eyelid);
+                    formData.append('nasal_tip_color', this.faceLabel.features.nasal_color);
+                    formData.append('nasal_tip_acne', this.faceLabel.features.nasal_acne);
+                    formData.append('lip_color', this.faceLabel.features.lip_color);
+                    formData.append('lip_moisture', this.faceLabel.features.lip_moisture);
+                    formData.append('tongue_visible', this.faceLabel.features.tongue_visible);
+                    formData.append('tongue_color', this.faceLabel.features.tongue_color);
+                    formData.append('tongue_coating', this.faceLabel.features.tongue_coating);
+                    formData.append('skin_texture', this.faceLabel.skin.texture);
+                    formData.append('skin_acne', this.faceLabel.skin.acne);
+                    formData.append('skin_acne_location', this.faceLabel.skin.acne_location);
+                    formData.append('skin_spots', this.faceLabel.skin.spots);
+                    formData.append('skin_spots_location', this.faceLabel.skin.spots_location);
+                    formData.append('skin_other', this.faceLabel.skin.other);
+                    formData.append('notes', this.faceLabel.notes);
+                    this.faceLabelSaving = true;
+                    try {
+                        const res = await fetch('/api/face_diagnosis/upload', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            this.$message.success('面诊标注已保存');
+                            this.resetFaceDiagnosis();
+                        } else {
+                            this.$message.error(data.error || '保存失败');
+                        }
+                    } catch (error) {
+                        console.error(error);
+                        this.$message.error('请求失败');
+                    } finally {
+                        this.faceLabelSaving = false;
+                    }
+                },
+                beforeOcrUpload(file) {
+                    const isImage = file.type === 'image/jpeg' || file.type === 'image/png';
+                    if (!isImage) {
+                        this.$message.error('只能上传 JPG/PNG 图片');
+                        return false;
+                    }
+                    this.ocrUploading = true;
+                    return true;
+                },
+                handleOcrSuccess(response, file, fileList) {
+                    this.ocrUploading = false;
+                    if (response.success) {
+                        if (response.indicators && response.indicators.length > 0) {
+                            this.ocrIndicators = response.indicators;
+                            this.$message.success(`成功识别 ${response.indicators.length} 项指标`);
+                        } else {
+                            this.$message.warning('未能识别出指标，请确保报告清晰或手动添加');
+                        }
+                    } else {
+                        this.$message.error(response.error || '识别失败');
+                    }
+                },
+                handleOcrError(err, file, fileList) {
+                    this.ocrUploading = false;
+                    this.$message.error('上传失败，请重试');
+                },
+                clearOcrResults() {
+                    this.ocrIndicators = [];
+                },
+                editOcrIndicator(index) {
+                    const item = this.ocrIndicators[index];
+                    this.$prompt(`请输入 ${item.name} 的数值`, '编辑指标', {
+                        confirmButtonText: '确定',
+                        cancelButtonText: '取消',
+                        inputValue: item.value,
+                        inputPattern: /^[\d./]+$/,
+                        inputErrorMessage: '请输入正确的数值'
+                    }).then(({ value }) => {
+                        this.ocrIndicators[index].value = value;
+                        this.$message.success('修改成功');
+                    }).catch(() => {});
+                },
+                showOcrHelp() {
+                    this.$alert(
+                        '请上传包含以下项目的体检报告图片：<br>' +
+                        '- 血糖<br>' +
+                        '- 血压<br>' +
+                        '- 总胆固醇<br>' +
+                        '- 甘油三酯<br>' +
+                        '- 尿酸<br>' +
+                        '拍摄时请确保文字清晰、光线充足。',
+                        '示例说明',
+                        { dangerouslyUseHTMLString: true }
+                    );
+                },
+                resetFaceDiagnosis() {
+                    this.faceLabelImageUrl = '';
+                    this.faceLabelImageFile = null;
+                    this.faceLabel = {
+                        spirit: { eyes: '', complexion: '', overall: '' },
+                        color: { main: '', detail: '', region: '' },
+                        shape: { type: '', muscle: '', edema: false, edema_location: '' },
+                        features: {
+                            eyelid: '', nasal_color: '', nasal_acne: false,
+                            lip_color: '', lip_moisture: '',
+                            tongue_visible: false, tongue_color: '', tongue_coating: ''
+                        },
+                        skin: {
+                            texture: '', acne: false, acne_location: '',
+                            spots: false, spots_location: '', other: ''
+                        },
+                        notes: ''
+                    };
+                    if (this.$refs.faceLabelInput) this.$refs.faceLabelInput.value = '';
+                }
+            },
+            async mounted() {
+                console.log('中医辨证系统前端已加载');
+                try {
+                    const response = await fetch('/api/auth/current_user', { credentials: 'include' });
+                    const result = await response.json();
+                    if (!result.success || !result.user) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    this.currentUser = result.user;
+                } catch (error) {
+                    console.error('检查登录状态失败:', error);
+                    window.location.href = '/login';
+                    return;
+                }
+                await this.loadPatients();
+                await this.loadSymptoms();
+                await this.loadStatistics();
+                this.checkSystemStatus();
+                setInterval(() => this.checkSystemStatus(), 30000);
+                setInterval(() => this.systemStatus.lastUpdate = new Date().toLocaleTimeString(), 5000);
+            }
+        });
+    </script>
+</body>
+</html>

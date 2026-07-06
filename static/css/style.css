@@ -1,0 +1,589 @@
+/* 中医辨证系统 - 自定义样式 */
+
+:root {
+    --tcm-primary: #2c7c6c;
+    --tcm-primary-dark: #1a5f52;
+    --tcm-primary-light: #3a9884;
+    --tcm-secondary: #8b4513;
+    --tcm-accent: #d4af37;
+    --tcm-light: #f5f1e8;
+    --tcm-dark: #2c3e50;
+    --tcm-success: #28a745;
+    --tcm-warning: #ffc107;
+    --tcm-danger: #dc3545;
+    --tcm-info: #17a2b8;
+}
+
+/* 基础样式重置 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background-color: #f8f9fa;
+    color: var(--tcm-dark);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* 链接样式 */
+a {
+    color: var(--tcm-primary);
+    text-decoration: none;
+    transition: color 0.3s;
+}
+
+a:hover {
+    color: var(--tcm-primary-dark);
+    text-decoration: underline;
+}
+
+/* 容器 */
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 15px;
+}
+
+/* 头部样式 */
+.tcm-header {
+    background: linear-gradient(135deg, var(--tcm-primary), var(--tcm-primary-dark));
+    color: white;
+    padding: 15px 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.tcm-logo {
+    font-size: 24px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: white;
+}
+
+.tcm-logo i {
+    color: var(--tcm-accent);
+    font-size: 28px;
+}
+
+.tcm-user-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* 卡片样式 */
+.tcm-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    padding: 24px;
+    margin-bottom: 20px;
+    border: 1px solid #eaeaea;
+    transition: all 0.3s ease;
+}
+
+.tcm-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+}
+
+.tcm-card-title {
+    color: var(--tcm-primary);
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--tcm-light);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tcm-card-title i {
+    font-size: 20px;
+}
+
+/* 按钮样式 */
+.tcm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+    gap: 8px;
+}
+
+.tcm-btn-primary {
+    background-color: var(--tcm-primary);
+    color: white;
+    border: 1px solid var(--tcm-primary);
+}
+
+.tcm-btn-primary:hover {
+    background-color: var(--tcm-primary-dark);
+    border-color: var(--tcm-primary-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(44, 124, 108, 0.3);
+}
+
+.tcm-btn-secondary {
+    background-color: var(--tcm-secondary);
+    color: white;
+    border: 1px solid var(--tcm-secondary);
+}
+
+.tcm-btn-success {
+    background-color: var(--tcm-success);
+    color: white;
+    border: 1px solid var(--tcm-success);
+}
+
+.tcm-btn-outline {
+    background-color: transparent;
+    color: var(--tcm-primary);
+    border: 1px solid var(--tcm-primary);
+}
+
+.tcm-btn-outline:hover {
+    background-color: var(--tcm-primary);
+    color: white;
+}
+
+/* 表单样式 */
+.tcm-form-group {
+    margin-bottom: 20px;
+}
+
+.tcm-form-label {
+    display: block;
+    font-weight: 600;
+    color: var(--tcm-dark);
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.tcm-form-control {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: border-color 0.3s;
+}
+
+.tcm-form-control:focus {
+    border-color: var(--tcm-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(44, 124, 108, 0.1);
+}
+
+.tcm-form-textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+/* 图片上传区域 */
+.tcm-image-preview {
+    border: 2px dashed #ddd;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    background-color: #fafafa;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.tcm-image-preview:hover {
+    border-color: var(--tcm-primary);
+    background-color: #f0f9f7;
+}
+
+.tcm-image-preview i {
+    font-size: 48px;
+    color: #adb5bd;
+    margin-bottom: 10px;
+}
+
+.tcm-image-preview img {
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+/* 状态指示器 */
+.tcm-status-indicator {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.status-success {
+    background-color: #e8f5e9;
+    color: #2e7d32;
+}
+
+.status-warning {
+    background-color: #fff8e1;
+    color: #f57c00;
+}
+
+.status-error {
+    background-color: #ffebee;
+    color: #c62828;
+}
+
+/* 标签样式 */
+.syndrome-tag {
+    display: inline-block;
+    background-color: var(--tcm-primary);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    margin: 5px;
+    font-weight: 500;
+    box-shadow: 0 3px 6px rgba(44, 124, 108, 0.2);
+}
+
+.symptom-tag {
+    display: inline-block;
+    background-color: var(--tcm-light);
+    color: var(--tcm-dark);
+    padding: 6px 12px;
+    border-radius: 15px;
+    margin: 4px;
+    border: 1px solid #ddd;
+    font-size: 14px;
+}
+
+/* 统计卡片 */
+.tcm-stat-card {
+    text-align: center;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s;
+}
+
+.tcm-stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.tcm-stat-card i {
+    font-size: 36px;
+    margin-bottom: 15px;
+    color: var(--tcm-primary);
+}
+
+.stat-number {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--tcm-primary);
+    margin: 10px 0;
+    line-height: 1.2;
+}
+
+.stat-label {
+    color: #666;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* 诊断结果 */
+.tcm-diagnosis-result {
+    background: linear-gradient(135deg, #f0f9f7, #e6f4f1);
+    border-left: 4px solid var(--tcm-primary);
+    padding: 24px;
+    border-radius: 8px;
+    margin-top: 20px;
+    animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 患者列表 */
+.patient-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.patient-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 15px;
+    border-bottom: 1px solid #eee;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.patient-item:hover {
+    background-color: #f8f9fa;
+}
+
+.patient-item.active {
+    background-color: #f0f9f7;
+    border-left: 3px solid var(--tcm-primary);
+}
+
+.patient-item i {
+    font-size: 32px;
+    color: var(--tcm-primary);
+    margin-right: 15px;
+}
+
+.patient-info h6 {
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.patient-info small {
+    color: #6c757d;
+    font-size: 12px;
+}
+
+/* 进度条 */
+.progress-container {
+    margin: 20px 0;
+}
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-size: 14px;
+}
+
+.progress-bar {
+    height: 8px;
+    background-color: #e9ecef;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: var(--tcm-primary);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+/* 警告框 */
+.tcm-alert {
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border-left: 4px solid;
+}
+
+.alert-success {
+    background-color: #e8f5e9;
+    border-left-color: #2e7d32;
+    color: #1b5e20;
+}
+
+.alert-info {
+    background-color: #e3f2fd;
+    border-left-color: #1565c0;
+    color: #0d47a1;
+}
+
+.alert-warning {
+    background-color: #fff8e1;
+    border-left-color: #f57c00;
+    color: #e65100;
+}
+
+.alert-danger {
+    background-color: #ffebee;
+    border-left-color: #c62828;
+    color: #b71c1c;
+}
+
+/* 加载动画 */
+.loading-spinner {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid var(--tcm-primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(255, 255, 255, 0.8);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+/* 工具类 */
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.text-left { text-align: left; }
+
+.mt-1 { margin-top: 5px; }
+.mt-2 { margin-top: 10px; }
+.mt-3 { margin-top: 15px; }
+.mt-4 { margin-top: 20px; }
+.mt-5 { margin-top: 25px; }
+
+.mb-1 { margin-bottom: 5px; }
+.mb-2 { margin-bottom: 10px; }
+.mb-3 { margin-bottom: 15px; }
+.mb-4 { margin-bottom: 20px; }
+.mb-5 { margin-bottom: 25px; }
+
+.d-flex { display: flex; }
+.flex-column { flex-direction: column; }
+.align-center { align-items: center; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.flex-wrap { flex-wrap: wrap; }
+.gap-1 { gap: 5px; }
+.gap-2 { gap: 10px; }
+.gap-3 { gap: 15px; }
+
+.w-100 { width: 100%; }
+.h-100 { height: 100%; }
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .container {
+        padding: 0 10px;
+    }
+    
+    .tcm-card {
+        padding: 16px;
+    }
+    
+    .tcm-card-title {
+        font-size: 16px;
+    }
+    
+    .tcm-header .container {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+    }
+    
+    .tcm-user-info {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .row {
+        margin-left: -5px;
+        margin-right: -5px;
+    }
+    
+    .col-md-6, .col-lg-4, .col-lg-8 {
+        padding-left: 5px;
+        padding-right: 5px;
+    }
+}
+
+@media (max-width: 576px) {
+    .tcm-logo {
+        font-size: 20px;
+    }
+    
+    .stat-number {
+        font-size: 24px;
+    }
+    
+    .tcm-btn {
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+    
+    .patient-item {
+        padding: 10px;
+    }
+    
+    .patient-item i {
+        font-size: 24px;
+    }
+}
+
+/* 打印样式 */
+@media print {
+    .tcm-header,
+    .tcm-user-info,
+    .tcm-card:not(.diagnosis-result),
+    .el-tabs__header {
+        display: none !important;
+    }
+    
+    .tcm-container {
+        padding: 0;
+    }
+    
+    .tcm-diagnosis-result {
+        border: 1px solid #000;
+        box-shadow: none;
+    }
+}
