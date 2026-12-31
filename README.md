@@ -1,147 +1,68 @@
-# TCM Multi-modal Diagnosis System
+# 中医多模态辨证辅助诊疗系统
 
-## Overview
-Traditional Chinese Medicine (TCM) multi-modal diagnosis assistant system.
-Built with Flask, using PyTorch models for tongue diagnosis and Baidu AI APIs for OCR/Speech.
+基于 Flask + MySQL 的中医辅助诊疗系统：融合**舌象图像**（ResNet 多属性分类）、**症状文本**（BERT 特征提取）与**体检报告**（百度 OCR），结合对齐国标 GB/T 15657-2021 的**证型知识库**与**大语言模型**（DeepSeek API），实现可解释的辨证推理与报告生成。
 
-## Tech Stack
-- **OS**: Ubuntu 22.04 LTS
-- **Python**: 3.10.12
-- **Framework**: Flask 2.3.3 + Flask-CORS 4.0.0
-- **Database**: MySQL 8.0 (BaoTa panel)
-- **ML**: PyTorch (torch >= 1.13.0), torchvision, transformers
-- **AI APIs**: Baidu AIP (OCR, Speech), LLM API
-- **Web Server**: Nginx (BaoTa panel)
-- **Python WSGI**: Flask dev server / gunicorn
+## 功能特性
 
-## Database Config
-- Host: localhost
-- Port: 3306
-- User: demosql
-- Password: (see .env)
-- Database: demosql
+- 患者管理、多模态数据采集、辨证分析、报告生成四大模块
+- 4 个舌象属性分类模型（裂纹/苔色/齿痕/舌色），独立验证集准确率 **94% / 93% / 89% / 85%**，平均单张推理 8ms
+- 基于规则库的可解释辨证推理引擎（507 行，含证型鉴别要点与引用溯源）
+- DeepSeek 大模型 API 集成（结构化 Prompt 多模态辨证）
+- 百度 OCR 体检报告指标自动提取
+- Docker Compose 一键部署（应用 + MySQL）
 
-### Database Tables (16 total)
-- users, patients, medical_records
-- symptoms, symptom_detection_results
-- syndrome_types, syndrome_symptom_rules, syndrome_diagnosis_results
-- system_diagnosis, system_evaluation, system_logs
-- image_features, text_features, multimodal_data
-- face_diagnosis_labels, doctor_feedback
+## 快速开始
 
-## Project Structure
-```
-project1/
-  app.py              # Main Flask application
-  config.py           # System configuration
-  .env                # Environment variables (gitignored)
-  .env.example        # Environment template
-  requirements.txt    # Python dependencies
-  database/           # Database connection and init scripts
-    db_connection.py
-    init_db.py
-    seed_syndrome_data.py
-  models/             # Data models + ML model files
-    diagnosis.py
-    medical_record.py
-    patient.py
-    user.py
-    tongue/           # Tongue diagnosis ML models (5 .pth files, ~263MB)
-  routes/             # Flask route blueprints
-    auth_routes.py
-    patient_routes.py
-    diagnosis_routes.py
-    image_routes.py
-  services/           # Business logic services
-    tongue_service.py
-    diagnosis_service.py
-    confidence_service.py
-    text_service.py
-    image_service.py
-  backend/services/   # Additional diagnosis services
-    diagnosis_service.py
-  knowledge/          # TCM knowledge base
-    knowledge_base.py
-  utils/              # Helper utilities
-    helpers.py
-    validators.py
-  static/             # Static files
-    css/
-    js/
-    uploads/images/   # Uploaded tongue/face images (gitignored)
-  templates/          # HTML templates
-  tests/              # Test files
-    test_diagnosis.py
-    test_patient.py
-```
+### 方式一：Docker Compose（推荐）
 
-## ML Models
-The `models/tongue/` directory contains 5 trained PyTorch models:
-- `best_tongue_multilabel.pth` (~91MB) - Multi-label tongue classification
-- `best_fissure_model.pth` (~43MB) - Tongue fissure detection
-- `best_tongue_coating_model.pth` (~43MB) - Tongue coating color
-- `best_tongue_color_model.pth` (~43MB) - Tongue body color
-- `best_toothmark_model.pth` (~43MB) - Toothmark detection
-
-These model files are NOT included in the git repo (see .gitignore).
-They are backed up separately in the backup archive.
-
-## Setup Instructions
-
-### 1. Clone the repo
 ```bash
-git clone <repo-url> project1
-cd project1
+cp .env.example .env   # 填入你的 DeepSeek / 百度 OCR API Key
+docker-compose up --build
+# 访问 http://localhost:5000
 ```
 
-### 2. Create virtual environment
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
+### 方式二：本地运行
 
-### 3. Install dependencies
 ```bash
 pip install -r requirements.txt
-```
-
-### 4. Configure environment
-```bash
-cp .env.example .env
-# Edit .env with your database credentials and API keys
-```
-
-### 5. Setup MySQL
-```bash
-mysql -u root -p
-```
-```sql
-CREATE DATABASE demosql CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'demosql'@'localhost' IDENTIFIED BY 'your-password';
-GRANT ALL PRIVILEGES ON demosql.* TO 'demosql'@'localhost';
-FLUSH PRIVILEGES;
-```
-
-### 6. Import database
-```bash
-mysql -u demosql -p demosql < demosql_backup.sql
-```
-
-### 7. Restore model files
-Copy the `.pth` files from the backup archive to `models/tongue/`.
-
-### 8. Run the application
-```bash
+# 1. 配置 .env（参考 .env.example：数据库、LLM_API_KEY、百度 OCR）
+# 2. 初始化数据库
+mysql -u demosql -p < demosql_backup.sql
+python database/init_db.py
+python database/seed_syndrome_data.py
+# 3. 启动
 python app.py
 ```
-The app will be available at http://localhost:5000
 
-## Docker Setup (Alternative)
-```bash
-docker-compose up --build
+## 项目结构
+
+```
+app.py                  # Flask 主程序与路由注册
+config.py               # 系统配置（.env 加载）
+routes/                 # 路由蓝图：auth / patient / diagnosis / image
+services/               # 业务服务：舌象分析、置信度、诊断服务
+backend/services/       # 诊断服务（LLM 集成）
+models/                 # 数据模型与 ML 模型接口
+knowledge/              # 证型知识库（GB/T 15657-2021 对齐）
+database/               # 建库、初始化、证型数据种子脚本
+tests/                  # pytest 测试
 ```
 
-## Notes
-- API keys (Baidu AI, LLM) should be stored in .env, not hardcoded
-- Model files (.pth) are excluded from git due to size
-- Uploaded images in static/uploads/ are excluded from git
+## 环境变量
+
+| 变量 | 说明 |
+|---|---|
+| SECRET_KEY | Flask 会话密钥 |
+| DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME | MySQL 连接 |
+| BAIDU_APP_ID / BAIDU_API_KEY / BAIDU_SECRET_KEY | 百度 OCR/语音 |
+| LLM_API_KEY / LLM_API_URL | DeepSeek 大模型 |
+
+## 说明
+
+- 本项目为毕业设计演示项目，未上线；数据库中的患者数据为脚本生成的演示数据
+- 模型权重（.pth）未入库，可通过训练脚本复现
+- Demo 视频与评测结果：更新中
+
+## 联系
+
+- 邮箱：1277238223@qq.com
