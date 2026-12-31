@@ -37,38 +37,24 @@ def login():
         print(f"=== 用户信息 ===")
         print(f"用户名: {user.username}")
         print(f"用户ID: {user.user_id}")
-        print(f"密码哈希: {user.password_hash}")
-        print(f"哈希类型: {type(user.password_hash)}")
-        print(f"哈希长度: {len(user.password_hash) if user.password_hash else 0}")
         
         # 验证密码 - 先手动验证
-        print(f"\n=== 密码验证 ===")
-        print(f"输入的密码: {password}")
         
         # 方法1：直接比较（如果密码是明文）
-        print(f"直接比较: {user.password_hash == password}")
         
         # 方法2：检查是否是MD5哈希
         import hashlib
         md5_hash = hashlib.md5(password.encode()).hexdigest()
-        print(f"MD5哈希: {md5_hash}")
-        print(f"MD5比较: {user.password_hash == md5_hash}")
         
         # 方法3：检查是否是MD5加盐
         salt = 'tcm_salt'
         salted_hash = hashlib.md5((password + salt).encode()).hexdigest()
-        print(f"加盐MD5: {salted_hash}")
-        print(f"加盐比较: {user.password_hash == salted_hash}")
         
         # 方法4：检查是否是SHA256
         sha256_hash = hashlib.sha256(password.encode()).hexdigest()
-        print(f"SHA256哈希: {sha256_hash}")
-        print(f"SHA256比较: {user.password_hash == sha256_hash}")
         
         # 方法5：检查是否是SHA256加盐
         salted_sha256 = hashlib.sha256((password + salt).encode()).hexdigest()
-        print(f"加盐SHA256: {salted_sha256}")
-        print(f"加盐SHA256比较: {user.password_hash == salted_sha256}")
         
         # 现在尝试调用check_password方法
         print("\n=== 调用check_password方法 ===")
@@ -96,7 +82,6 @@ def login():
             print(f"手动验证结果: {password_correct}")
         
         if not password_correct:
-            print("密码错误")
             return jsonify({'success': False, 'message': '用户名或密码错误'}), 401
         
         if not user.is_active:
